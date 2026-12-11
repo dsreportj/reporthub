@@ -182,6 +182,8 @@
           internalDeadline: '2026-12-10',
           externalDeadline: '2026-12-16',
           assignedMonth: '2026-12',
+          assignmentDate: '2026-12-05',
+          submissionDate: '2026-12-10',
           updatedAt: '2026-12-10 14:20',
           remarks: [
             {
@@ -204,6 +206,8 @@
           internalDeadline: '2026-12-12',
           externalDeadline: '2026-12-18',
           assignedMonth: '2026-12',
+          assignmentDate: '2026-12-06',
+          submissionDate: '',
           updatedAt: '2026-12-11 09:40',
           remarks: [
             {
@@ -226,6 +230,8 @@
           internalDeadline: '2026-12-09',
           externalDeadline: '2026-12-14',
           assignedMonth: '2026-12',
+          assignmentDate: '2026-12-04',
+          submissionDate: '',
           updatedAt: '2026-12-09 16:05',
           remarks: [
             {
@@ -248,6 +254,8 @@
           internalDeadline: '2026-12-13',
           externalDeadline: '2026-12-20',
           assignedMonth: '2026-12',
+          assignmentDate: '2026-12-07',
+          submissionDate: '2026-12-10',
           updatedAt: '2026-12-11 11:15',
           remarks: [
             {
@@ -270,6 +278,8 @@
           internalDeadline: '2026-12-15',
           externalDeadline: '2026-12-22',
           assignedMonth: '2026-12',
+          assignmentDate: '2026-12-11',
+          submissionDate: '',
           updatedAt: '2026-12-11 10:00',
           remarks: [
             {
@@ -292,6 +302,8 @@
           internalDeadline: '2026-11-26',
           externalDeadline: '2026-11-30',
           assignedMonth: '2026-11',
+          assignmentDate: '2026-11-20',
+          submissionDate: '2026-11-27',
           updatedAt: '2026-11-27 17:45',
           remarks: [
             {
@@ -314,6 +326,8 @@
           internalDeadline: '2026-10-24',
           externalDeadline: '2026-10-29',
           assignedMonth: '2026-10',
+          assignmentDate: '2026-10-18',
+          submissionDate: '2026-10-25',
           updatedAt: '2026-10-25 15:10',
           remarks: [
             {
@@ -378,6 +392,7 @@
         editingCaseId: null,
         summaryMonth: 'ALL',
         financeMonth: 'ALL',
+        joeyFinanceBucket: 'ALL',
         toast: '',
         toastTimer: null,
         form: {
@@ -424,12 +439,42 @@
           .replace(/'/g, '&#039;');
       }
 
+      function renderPieceRateList() {
+        return `
+          <div class="my-6 w-full flex justify-center">
+            <div class="w-full max-w-sm rounded-2xl bg-[#F9F5EC] border border-[#E5DEC9] px-5 py-4 text-center shadow-2xs">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-[#8B6B2E] mb-2.5">Piece-rate schedule</div>
+              <ul class="space-y-1.5 text-xs text-slate-700 list-none p-0 m-0">
+                <li class="flex items-center justify-between gap-4 px-3 py-1 rounded-lg bg-white/75 border border-[#EFE9DC]">
+                  <span class="font-semibold text-slate-700">PT</span>
+                  <span class="font-bold text-slate-900">$100</span>
+                </li>
+                <li class="flex items-center justify-between gap-4 px-3 py-1 rounded-lg bg-white/75 border border-[#EFE9DC]">
+                  <span class="font-semibold text-slate-700">MT</span>
+                  <span class="font-bold text-slate-900">$150</span>
+                </li>
+                <li class="flex items-center justify-between gap-4 px-3 py-1 rounded-lg bg-white/75 border border-[#EFE9DC]">
+                  <span class="font-semibold text-slate-700">Other Types (FMT, RPT, SPT)</span>
+                  <span class="font-bold text-slate-900">$300</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        `;
+      }
+
       function formatNowTimestamp() {
         const now = new Date();
         const pad = (n) => String(n).padStart(2, '0');
         return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(
           now.getHours()
         )}:${pad(now.getMinutes())}`;
+      }
+
+      function formatTodayDate() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
       }
 
       function showToast(msg) {
@@ -711,6 +756,13 @@
         item.status = newStatus;
         item.updatedAt = formatNowTimestamp();
 
+        if (
+          (newStatus === 'Submitted' || newStatus === 'Finished') &&
+          !item.submissionDate
+        ) {
+          item.submissionDate = formatTodayDate();
+        }
+
         item.remarks.unshift({
           id: 'rem-' + Date.now(),
           author: state.user.name,
@@ -807,6 +859,9 @@
         if (!item || !state.user || state.user.id !== 'Joey') return;
         item.status = 'Finished';
         item.updatedAt = formatNowTimestamp();
+        if (!item.submissionDate) {
+          item.submissionDate = formatTodayDate();
+        }
         item.remarks.unshift({
           id: 'rem-' + Date.now(),
           author: 'Joey',
@@ -904,6 +959,7 @@
         }
 
         const nowStr = formatNowTimestamp();
+        const todayDateStr = formatTodayDate();
         const derivedMonth = state.form.internalDeadline.slice(0, 7);
 
         if (state.editingCaseId) {
@@ -918,6 +974,9 @@
             existing.internalDeadline = state.form.internalDeadline;
             existing.externalDeadline = state.form.externalDeadline || '';
             existing.assignedMonth = derivedMonth;
+            if (!existing.assignmentDate) {
+              existing.assignmentDate = todayDateStr;
+            }
             existing.updatedAt = nowStr;
             if (state.form.remark.trim()) {
               existing.remarks.unshift({
@@ -948,6 +1007,8 @@
           internalDeadline: state.form.internalDeadline,
           externalDeadline: state.form.externalDeadline || '',
           assignedMonth: derivedMonth,
+          assignmentDate: todayDateStr,
+          submissionDate: '',
           updatedAt: nowStr,
           remarks: state.form.remark.trim()
             ? [
@@ -1024,15 +1085,47 @@
       function calculateCaseFee(c) {
         let total = 0;
         const breakdown = [];
+        let hasOther = false;
+        const otherTypes = [];
+
         (c.types || []).forEach((t) => {
-          const fee = t === 'PT' ? FEE_RATES.PT : t === 'MT' ? FEE_RATES.MT : FEE_RATES.OTHER;
-          total += fee;
-          breakdown.push({ type: t, fee });
+          if (t === 'PT') {
+            total += FEE_RATES.PT;
+            breakdown.push({ type: t, fee: FEE_RATES.PT });
+          } else if (t === 'MT') {
+            total += FEE_RATES.MT;
+            breakdown.push({ type: t, fee: FEE_RATES.MT });
+          } else {
+            hasOther = true;
+            otherTypes.push(t);
+          }
         });
+
+        if (hasOther) {
+          const otherFee = FEE_RATES.OTHER;
+          total += otherFee;
+          breakdown.push({
+            type: otherTypes.join(' + '),
+            fee: otherFee
+          });
+        }
+
         return { total, breakdown };
       }
 
+      function getCaseSubmissionDate(c) {
+        if (c.submissionDate) return c.submissionDate;
+        if (c.status === 'Submitted' || c.status === 'Finished') {
+          if (c.updatedAt && c.updatedAt.length >= 10) {
+            return c.updatedAt.slice(0, 10);
+          }
+          return c.internalDeadline || '';
+        }
+        return '';
+      }
+
       function exportMonthlySummaryToExcel() {
+        const isAdmin = Boolean(state.user && state.user.id === 'Admin');
         const scopedCases =
           state.summaryMonth === 'ALL'
             ? getSortedCases(state.cases)
@@ -1044,25 +1137,65 @@
                 )
               );
 
-        const rows = scopedCases.map((c) => {
+        const rows = scopedCases.map((c, index) => {
+          const typesList = c.types || [];
+          const assignmentDate =
+            c.assignmentDate || (c.updatedAt && c.updatedAt.length >= 10 ? c.updatedAt.slice(0, 10) : '');
+          const submissionDate = getCaseSubmissionDate(c);
           const feeInfo = calculateCaseFee(c);
+
+          const baseRow = {
+            'Item Count': index + 1,
+            'Case No.': c.caseNo || '',
+            District: c.district || '',
+            'Report type': typesList.join(', '),
+            'Assignment Date': assignmentDate,
+            'Submission date': submissionDate
+          };
+
+          if (isAdmin) {
+            return baseRow;
+          }
+
           return {
-            'Case No.': c.caseNo,
-            District: c.district,
-            'Person-in-charge': c.personInCharge || getDefaultPersonForDistrict(c.district),
-            'Report Types': (c.types || []).join(', '),
-            Status: c.status,
-            Urgent: c.urgent ? 'Yes' : 'No',
-            Pending: c.pending ? 'Yes' : 'No',
-            'Internal Deadline': c.internalDeadline || '',
-            'External Deadline': c.externalDeadline || '',
-            'Fee ($)': feeInfo.total
+            ...baseRow,
+            'Fee Count': feeInfo.total
           };
         });
 
         try {
           if (typeof XLSX !== 'undefined') {
             const ws = XLSX.utils.json_to_sheet(rows);
+            const headers = Object.keys(
+              rows[0] ||
+                (isAdmin
+                  ? {
+                      'Item Count': '',
+                      'Case No.': '',
+                      District: '',
+                      'Report type': '',
+                      'Assignment Date': '',
+                      'Submission date': ''
+                    }
+                  : {
+                      'Item Count': '',
+                      'Case No.': '',
+                      District: '',
+                      'Report type': '',
+                      'Assignment Date': '',
+                      'Submission date': '',
+                      'Fee Count': ''
+                    })
+            );
+
+            ws['!cols'] = headers.map((header) => {
+              const maxLen = rows.reduce((acc, row) => {
+                const val = row[header] !== undefined && row[header] !== null ? String(row[header]) : '';
+                return Math.max(acc, val.length);
+              }, header.length);
+              return { wch: maxLen + 4 };
+            });
+
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Monthly Summary');
             const label = state.summaryMonth === 'ALL' ? 'All_Months' : state.summaryMonth;
@@ -1312,7 +1445,6 @@
       // =========================================================
       function renderOverviewView(mobile) {
         const zh = isAdminZh();
-        const isJoey = Boolean(state.user && state.user.id === 'Joey');
         const filtered = getFilteredCases();
 
         let selectedCase = state.cases.find((c) => c.id === state.selectedCaseId) || null;
@@ -1326,7 +1458,6 @@
         const pendingCount = state.cases.filter((c) => c.pending && c.status !== 'Finished').length;
         const progressCount = state.cases.filter((c) => c.status === 'Progress').length;
         const reviewingCount = state.cases.filter((c) => c.status === 'Reviewing').length;
-        const finishedCount = state.cases.filter((c) => c.status === 'Finished').length;
 
         const kpiCards = [
           {
@@ -1364,74 +1495,17 @@
         return `
           <div class="space-y-5 animate-fade-in">
             <!-- Top Editorial Workspace Banner -->
-            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-slate-800">
-                  ${zh ? '報告總覽' : 'Report Overview'}
-                </h1>
-                <p class="text-xs text-slate-500 mt-1">
-                  ${
-                    zh
-                      ? `共 ${totalCount} 份報告 · 優先顯示緊急及臨近內部期限個案，已完成個案排列於底部。`
-                      : `${totalCount} total reports · Sorted by Urgent first, Internal Deadline chronologically, and Finished at the bottom.`
-                  }
-                </p>
-              </div>
-
-              <div class="flex items-center gap-2.5 flex-wrap">
-                <button
-                  type="button"
-                  data-action="toggle-hide-finished"
-                  class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
-                    state.hideFinished
-                      ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059] shadow-sm'
-                      : 'bg-[#FBF9F5] hover:bg-white text-slate-700 border-[#E5DEC9]'
-                  }"
-                >
-                  <span>${
-                    state.hideFinished
-                      ? zh
-                        ? `顯示已完成 (${finishedCount})`
-                        : `Show Finished (${finishedCount})`
-                      : zh
-                      ? `隱藏已完成 (${finishedCount})`
-                      : `Hide Finished (${finishedCount})`
-                  }</span>
-                </button>
-
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 sm:p-6 shadow-xs">
+              <h1 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-slate-800">
+                ${zh ? '報告總覽' : 'Report Overview'}
+              </h1>
+              <p class="text-xs text-slate-500 mt-1">
                 ${
-                  !mobile && selectedCase
-                    ? `<button
-                        type="button"
-                        data-action="toggle-details-panel"
-                        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#FBF9F5] hover:bg-white text-slate-700 border border-[#E5DEC9] transition cursor-pointer"
-                      >
-                        ${
-                          state.showDetailsPanel
-                            ? zh
-                              ? '收起詳情面板'
-                              : 'Hide Details'
-                            : zh
-                            ? '展開詳情面板'
-                            : 'Show Details'
-                        }
-                      </button>`
-                    : ''
+                  zh
+                    ? `共 ${totalCount} 份報告 · 優先顯示緊急及臨近內部期限個案，已完成個案排列於底部。`
+                    : `${totalCount} total reports · Sorted by Urgent first, Internal Deadline chronologically, and Finished at the bottom.`
                 }
-
-                ${
-                  isJoey
-                    ? `<button
-                        type="button"
-                        data-action="switch-tab"
-                        data-tab="assign"
-                        class="px-4 py-2 rounded-xl text-xs font-bold bg-[#C5A059] hover:bg-[#B38E47] text-white shadow-xs transition cursor-pointer"
-                      >
-                        + New Assignment
-                      </button>`
-                    : ''
-                }
-              </div>
+              </p>
             </div>
 
             <!-- 4-Card KPI Filter Strip -->
@@ -2406,6 +2480,9 @@
         const progressCount = scopedCases.filter((c) => c.status === 'Progress').length;
         const submittedCount = scopedCases.filter((c) => c.status === 'Submitted').length;
         const finishedCount = scopedCases.filter((c) => c.status === 'Finished').length;
+        const totalSubmissionCount = scopedCases.filter(
+          (c) => c.status === 'Submitted' || c.status === 'Finished'
+        ).length;
 
         const monthlySeries = months.map((m) => {
           const inMonth = state.cases.filter(
@@ -2476,6 +2553,33 @@
                     </svg>
                     <span>${zh ? '匯出 Excel' : 'Export to Excel'}</span>
                   </button>
+                </div>
+              </div>
+
+              <!-- Total Assignment & Total Submission Bar -->
+              <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="px-5 py-3.5 rounded-2xl bg-[#F9F5EC] border border-[#C5A059]/60 flex items-center justify-between">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#8B6B2E]">
+                      ${zh ? '總指派數量 (Total Assignment)' : 'Total Assignment'}
+                    </span>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                      ${zh ? '所選月份內所有報告總數' : 'Total cases assigned in period'}
+                    </p>
+                  </div>
+                  <span class="text-2xl font-bold text-slate-800">${totalCount}</span>
+                </div>
+
+                <div class="px-5 py-3.5 rounded-2xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center justify-between">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#8B6B2E]">
+                      ${zh ? '總提交數量 (Total Submission)' : 'Total Submission'}
+                    </span>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                      ${zh ? '已交 (Submitted) 及 改好 (Finished) 總數' : 'Submitted & Finished reports'}
+                    </p>
+                  </div>
+                  <span class="text-2xl font-bold text-slate-800">${totalSubmissionCount}</span>
                 </div>
               </div>
 
@@ -2708,17 +2812,25 @@
       // FINANCE VIEW (KEVIN: EXPENSES [SUBMITTED/FINISHED ONLY] | JOEY: THIS MONTH, UPCOMING & CHARGED)
       // =========================================================
       function renderJoeyFinanceView() {
-        const currentYm = getCurrentYearMonth();
+        const months = getAllMonths();
+        const selectedMonth =
+          state.financeMonth !== 'ALL' && months.includes(state.financeMonth) ? state.financeMonth : 'ALL';
+        const currentYm = selectedMonth === 'ALL' ? getCurrentYearMonth() : selectedMonth;
         const currentMonthLabel = formatMonthLabel(currentYm);
 
+        const monthScopedCases =
+          selectedMonth === 'ALL'
+            ? state.cases
+            : state.cases.filter((c) => getCaseEffectiveMonth(c) === selectedMonth);
+
         const thisMonthCases = getSortedCases(
-          state.cases.filter((c) => getJoeyFinanceBucket(c) === 'THIS_MONTH')
+          monthScopedCases.filter((c) => getJoeyFinanceBucket(c) === 'THIS_MONTH')
         );
         const upcomingCases = getSortedCases(
-          state.cases.filter((c) => getJoeyFinanceBucket(c) === 'UPCOMING')
+          monthScopedCases.filter((c) => getJoeyFinanceBucket(c) === 'UPCOMING')
         );
         const chargedCases = getSortedCases(
-          state.cases.filter((c) => getJoeyFinanceBucket(c) === 'CHARGED')
+          monthScopedCases.filter((c) => getJoeyFinanceBucket(c) === 'CHARGED')
         );
 
         const sumGroup = (list) => {
@@ -2727,6 +2839,7 @@
           let mtCount = 0;
           let otherCount = 0;
           list.forEach((c) => {
+            let hasOtherInCase = false;
             (c.types || []).forEach((t) => {
               if (t === 'PT') {
                 ptCount += 1;
@@ -2735,10 +2848,13 @@
                 mtCount += 1;
                 total += FEE_RATES.MT;
               } else {
-                otherCount += 1;
-                total += FEE_RATES.OTHER;
+                hasOtherInCase = true;
               }
             });
+            if (hasOtherInCase) {
+              otherCount += 1;
+              total += FEE_RATES.OTHER;
+            }
           });
           return { total, ptCount, mtCount, otherCount, itemCount: ptCount + mtCount + otherCount };
         };
@@ -2748,8 +2864,8 @@
         const chargedStats = sumGroup(chargedCases);
         const combinedTotal = thisMonthStats.total + upcomingStats.total + chargedStats.total;
 
-        const bucketFilter = ['ALL', 'THIS_MONTH', 'UPCOMING', 'CHARGED'].includes(state.financeMonth)
-          ? state.financeMonth
+        const bucketFilter = ['ALL', 'THIS_MONTH', 'UPCOMING', 'CHARGED'].includes(state.joeyFinanceBucket)
+          ? state.joeyFinanceBucket
           : 'ALL';
 
         const visibleCases =
@@ -2774,45 +2890,62 @@
         return `
           <div class="space-y-6 animate-fade-in">
             <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
-              <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#EFE9DC]">
-                <div>
+              <div class="pb-5 border-b border-[#EFE9DC]">
+                <div class="flex flex-wrap items-center justify-between gap-4">
                   <div class="flex items-center gap-2.5 flex-wrap">
                     <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">Monthly Report Income</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      ${escapeHtml(currentMonthLabel)}
+                      ${selectedMonth === 'ALL' ? `All Months (${escapeHtml(currentMonthLabel)})` : escapeHtml(currentMonthLabel)}
                     </span>
                   </div>
-                  <p class="text-xs text-slate-500 mt-1">
-                    Piece-rate schedule: <span class="font-semibold text-slate-700">PT = $100</span> ·
-                    <span class="font-semibold text-slate-700">MT = $150</span> ·
-                    <span class="font-semibold text-slate-700">Other Types (FMT, RPT, SPT) = $300</span>
-                  </p>
+
+                  <!-- Month Selector & Category Filter Pills -->
+                  <div class="flex items-center gap-3 flex-wrap">
+                    <div class="flex items-center gap-2">
+                      <label for="finance-month-select" class="text-xs font-semibold text-slate-600">Month:</label>
+                      <select
+                        id="finance-month-select"
+                        class="px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#C5A059]"
+                      >
+                        <option value="ALL" ${selectedMonth === 'ALL' ? 'selected' : ''}>All Months</option>
+                        ${months
+                          .map(
+                            (m) =>
+                              `<option value="${m}" ${selectedMonth === m ? 'selected' : ''}>${formatMonthLabel(
+                                m
+                              )}</option>`
+                          )
+                          .join('')}
+                      </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-[#FBF9F5] p-1 rounded-xl border border-[#E5DEC9] flex-wrap">
+                      ${[
+                        { id: 'ALL', label: `All (${monthScopedCases.length})` },
+                        { id: 'THIS_MONTH', label: `This Month (${thisMonthCases.length})` },
+                        { id: 'UPCOMING', label: `Upcoming (${upcomingCases.length})` },
+                        { id: 'CHARGED', label: `Charged (${chargedCases.length})` }
+                      ]
+                        .map(
+                          (tab) => `
+                        <button
+                          type="button"
+                          data-action="filter-joey-finance"
+                          data-bucket="${tab.id}"
+                          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                            bucketFilter === tab.id
+                              ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059] shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }"
+                        >${tab.label}</button>
+                      `
+                        )
+                        .join('')}
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Category Filter Pills -->
-                <div class="flex items-center gap-1.5 bg-[#FBF9F5] p-1 rounded-xl border border-[#E5DEC9] flex-wrap">
-                  ${[
-                    { id: 'ALL', label: `All (${state.cases.length})` },
-                    { id: 'THIS_MONTH', label: `This Month (${thisMonthCases.length})` },
-                    { id: 'UPCOMING', label: `Upcoming (${upcomingCases.length})` },
-                    { id: 'CHARGED', label: `Charged (${chargedCases.length})` }
-                  ]
-                    .map(
-                      (tab) => `
-                    <button
-                      type="button"
-                      data-action="filter-joey-finance"
-                      data-bucket="${tab.id}"
-                      class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                        bucketFilter === tab.id
-                          ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059] shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }"
-                    >${tab.label}</button>
-                  `
-                    )
-                    .join('')}
-                </div>
+                ${renderPieceRateList()}
               </div>
 
               <!-- Three Income Buckets: This Month, Upcoming, Charged -->
@@ -2885,7 +3018,7 @@
                     ${chargedCases.length} ${chargedCases.length === 1 ? 'case' : 'cases'} Submitted or Finished in prior months
                   </p>
                   <p class="text-[10px] text-slate-500 mt-0.5">
-                    Cumulative all-time total: $${combinedTotal.toLocaleString()}
+                    ${selectedMonth === 'ALL' ? 'Cumulative all-time total' : `${escapeHtml(currentMonthLabel)} total`}: $${combinedTotal.toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -2994,6 +3127,7 @@
         let grandTotal = 0;
 
         scopedCases.forEach((c) => {
+          let hasOtherInCase = false;
           (c.types || []).forEach((t) => {
             if (t === 'PT') {
               ptCount += 1;
@@ -3002,10 +3136,13 @@
               mtCount += 1;
               grandTotal += FEE_RATES.MT;
             } else {
-              otherCount += 1;
-              grandTotal += FEE_RATES.OTHER;
+              hasOtherInCase = true;
             }
           });
+          if (hasOtherInCase) {
+            otherCount += 1;
+            grandTotal += FEE_RATES.OTHER;
+          }
         });
 
         const ptTotal = ptCount * FEE_RATES.PT;
@@ -3028,8 +3165,8 @@
         return `
           <div class="space-y-6 animate-fade-in">
             <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
-              <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#EFE9DC]">
-                <div>
+              <div class="pb-5 border-b border-[#EFE9DC]">
+                <div class="flex flex-wrap items-center justify-between gap-4">
                   <div class="flex items-center gap-2.5 flex-wrap">
                     <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">${financeHeading}</h2>
                     ${
@@ -3038,30 +3175,27 @@
                         : ''
                     }
                   </div>
-                  <p class="text-xs text-slate-500 mt-1">
-                    Piece-rate schedule: <span class="font-semibold text-slate-700">PT = $100</span> ·
-                    <span class="font-semibold text-slate-700">MT = $150</span> ·
-                    <span class="font-semibold text-slate-700">Other Types (FMT, RPT, SPT) = $300</span>
-                  </p>
+
+                  <div class="flex items-center gap-2">
+                    <label class="text-xs font-semibold text-slate-600">Period:</label>
+                    <select
+                      id="finance-month-select"
+                      class="px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#C5A059]"
+                    >
+                      <option value="ALL" ${state.financeMonth === 'ALL' ? 'selected' : ''}>All Months</option>
+                      ${months
+                        .map(
+                          (m) =>
+                            `<option value="${m}" ${state.financeMonth === m ? 'selected' : ''}>${formatMonthLabel(
+                              m
+                            )}</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                  <label class="text-xs font-semibold text-slate-600">Period:</label>
-                  <select
-                    id="finance-month-select"
-                    class="px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#C5A059]"
-                  >
-                    <option value="ALL" ${state.financeMonth === 'ALL' ? 'selected' : ''}>All Months</option>
-                    ${months
-                      .map(
-                        (m) =>
-                          `<option value="${m}" ${state.financeMonth === m ? 'selected' : ''}>${formatMonthLabel(
-                            m
-                          )}</option>`
-                      )
-                      .join('')}
-                  </select>
-                </div>
+                ${renderPieceRateList()}
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
@@ -3097,7 +3231,9 @@
                     <span class="text-[11px] font-semibold text-slate-500">$300 / report</span>
                   </div>
                   <div class="mt-2 text-2xl font-bold text-slate-800">$${otherTotal.toLocaleString()}</div>
-                  <span class="text-[11px] text-slate-500">${otherCount} FMT / RPT / SPT</span>
+                  <span class="text-[11px] text-slate-500">${otherCount} ${
+          otherCount === 1 ? 'case' : 'cases'
+        } (FMT/RPT/SPT max $300)</span>
                 </div>
               </div>
             </div>
@@ -3598,7 +3734,7 @@
 
         document.querySelectorAll('[data-action="filter-joey-finance"]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.financeMonth = btn.getAttribute('data-bucket');
+            state.joeyFinanceBucket = btn.getAttribute('data-bucket');
             render();
           });
         });
