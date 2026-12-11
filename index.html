@@ -3528,7 +3528,74 @@
       // MOBILE BOTTOM NAVIGATION BAR
       // =========================================================
       function renderMobileBottomNav() {
+        const isJoey = Boolean(state.user && state.user.id === 'Joey');
         const tabs = getAvailableTabs();
+
+        if (isJoey) {
+          const unreadCount = getVisibleNotifications().filter((n) => !n.read).length;
+          const orderedIds = ['overview', 'summary', 'assign', 'updates', 'finance'];
+          const orderedTabs = orderedIds
+            .map((id) => {
+              const found = tabs.find((t) => t.id === id);
+              if (found) return found;
+              if (id === 'assign') return { id: 'assign', label: 'Assignment' };
+              if (id === 'updates') return { id: 'updates', label: 'Updates', badge: unreadCount };
+              return null;
+            })
+            .filter(Boolean);
+
+          return `
+            <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#E5DEC9] px-2 py-1.5 flex items-end justify-around gap-1">
+              ${orderedTabs
+                .map((t) => {
+                  const isActive = state.activeTab === t.id;
+                  if (t.id === 'assign') {
+                    return `
+                      <button
+                        type="button"
+                        data-action="switch-tab"
+                        data-tab="assign"
+                        class="flex-1 -mt-4 py-1.5 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
+                          isActive
+                            ? 'text-[#8B6B2E]'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }"
+                      >
+                        <span class="w-11 h-11 rounded-2xl bg-[#C5A059] hover:bg-[#B38E47] text-white shadow-md border-2 border-white flex items-center justify-center transition">
+                          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                          </svg>
+                        </span>
+                        <span class="mt-0.5">${escapeHtml(t.label)}</span>
+                      </button>
+                    `;
+                  }
+
+                  return `
+                    <button
+                      type="button"
+                      data-action="switch-tab"
+                      data-tab="${t.id}"
+                      class="flex-1 py-2 px-1 rounded-xl text-[11px] font-bold transition cursor-pointer flex flex-col items-center justify-center gap-0.5 relative ${
+                        isActive
+                          ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059]'
+                          : 'text-slate-600 hover:bg-[#FBF9F5]'
+                      }"
+                    >
+                      <span>${escapeHtml(t.label)}</span>
+                      ${
+                        t.badge && t.badge > 0
+                          ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-600 text-white">${t.badge}</span>`
+                          : ''
+                      }
+                    </button>
+                  `;
+                })
+                .join('')}
+            </nav>
+          `;
+        }
 
         return `
           <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#E5DEC9] px-2 py-2 flex items-center justify-around gap-1">
