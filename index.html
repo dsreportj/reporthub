@@ -92,6 +92,7 @@
         Joey: {
           id: 'Joey',
           name: 'Joey',
+          password: 'jj',
           canEditCases: true,
           canSummary: true,
           canUpdates: true,
@@ -100,6 +101,7 @@
         Kevin: {
           id: 'Kevin',
           name: 'Kevin',
+          password: 'ak',
           canEditCases: false,
           canSummary: true,
           canUpdates: false,
@@ -108,6 +110,7 @@
         Admin: {
           id: 'Admin',
           name: 'Admin',
+          password: null,
           canEditCases: false,
           canSummary: true,
           canUpdates: true,
@@ -119,6 +122,7 @@
       const PEOPLE_IN_CHARGE = ['Crystal', 'Karen', 'Kevin'];
       const REPORT_TYPES = ['PT', 'MT', 'FMT', 'RPT', 'SPT'];
       const STATUS_LIST = ['Assigned', 'Progress', 'Submitted', 'Reviewing', 'Finished'];
+      const BASE_TIMELINE_STAGES = ['Assigned', 'Progress', 'Submitted'];
 
       const FEE_RATES = {
         PT: 100,
@@ -128,254 +132,219 @@
 
       const STATUS_STYLES = {
         Assigned: {
+          zh: '已指派',
           badge: 'bg-slate-100 text-slate-700 border-slate-300',
-          nodeActive: 'bg-slate-700 text-white border-slate-700 ring-4 ring-slate-200',
-          nodeDone: 'bg-slate-600 text-white border-slate-600'
+          nodeActive: 'bg-slate-800 text-white border-slate-800 ring-4 ring-slate-200',
+          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
         },
         Progress: {
+          zh: '做緊',
           badge: 'bg-amber-50 text-amber-800 border-amber-300',
           nodeActive: 'bg-amber-600 text-white border-amber-600 ring-4 ring-amber-100',
-          nodeDone: 'bg-amber-500 text-white border-amber-500'
+          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
         },
         Pending: {
+          zh: 'Hold',
           badge: 'bg-orange-50 text-orange-800 border-orange-300',
           nodeActive: 'bg-orange-600 text-white border-orange-600 ring-4 ring-orange-100',
-          nodeDone: 'bg-orange-500 text-white border-orange-500'
+          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
         },
         Submitted: {
+          zh: 'Upload咗',
           badge: 'bg-sky-50 text-sky-800 border-sky-300',
           nodeActive: 'bg-sky-600 text-white border-sky-600 ring-4 ring-sky-100',
-          nodeDone: 'bg-sky-600 text-white border-sky-600'
+          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
         },
         Reviewing: {
+          zh: '要改',
           badge: 'bg-indigo-50 text-indigo-800 border-indigo-300',
           nodeActive: 'bg-indigo-600 text-white border-indigo-600 ring-4 ring-indigo-100',
-          nodeDone: 'bg-indigo-600 text-white border-indigo-600'
+          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
         },
         Finished: {
+          zh: '改好 / 完成',
           badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
           nodeActive: 'bg-emerald-600 text-white border-emerald-600 ring-4 ring-emerald-100',
           nodeDone: 'bg-emerald-600 text-white border-emerald-600'
         }
       };
 
-      const ADMIN_STATUS_LABELS = {
-        Assigned: '已指派',
-        Progress: '做緊',
-        Pending: 'Hold',
-        Submitted: 'Upload咗',
-        Reviewing: '改緊',
-        Finished: '改好 / 完成'
-      };
-
-      function isAdminZh() {
-        return Boolean(state.user && state.user.id === 'Admin');
-      }
-
-      function getStatusLabel(status) {
-        if (isAdminZh()) {
-          return ADMIN_STATUS_LABELS[status] || status;
-        }
-        return status;
-      }
-
-      function getDefaultPersonForDistrict(district) {
-        if (district === 'B') return 'Karen';
-        return 'Crystal';
-      }
-
-      function offsetDate(days) {
-        const d = new Date();
-        d.setHours(0, 0, 0, 0);
-        d.setDate(d.getDate() + days);
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-      }
-
-      const DEFAULT_CASES = [
+      const INITIAL_CASES = [
         {
           id: 'case-101',
-          caseNo: 'DS-2026-084',
+          caseNo: 'DS-2026-081',
           district: 'A',
           personInCharge: 'Crystal',
           types: ['PT', 'MT'],
+          status: 'Submitted',
           urgent: true,
-          internalDeadline: offsetDate(2),
-          externalDeadline: offsetDate(6),
-          status: 'Progress',
+          pending: false,
+          internalDeadline: '2026-12-10',
+          externalDeadline: '2026-12-16',
           assignedMonth: '2026-12',
-          updatedAt: '2026-12-10 17:40',
+          updatedAt: '2026-12-10 14:20',
           remarks: [
             {
               id: 'r-1',
               author: 'Joey',
-              text: 'Priority aerial inspection for Sector A tower block. Prioritize PT & MT sections.',
-              timestamp: '2026-12-08 09:30'
-            },
-            {
-              id: 'r-2',
-              author: 'Joey',
-              text: 'Flight logs processed; compiling thermal anomaly annotations.',
-              timestamp: '2026-12-10 17:40'
+              text: 'Urgent priority report for District A. Aerial flight data verified and submitted.',
+              timestamp: '2026-12-10 14:20'
             }
           ]
         },
         {
           id: 'case-102',
-          caseNo: 'DS-2026-085',
+          caseNo: 'DS-2026-082',
           district: 'B',
           personInCharge: 'Karen',
-          types: ['FMT', 'RPT'],
-          urgent: true,
-          pending: true,
-          internalDeadline: offsetDate(-1),
-          externalDeadline: offsetDate(3),
+          types: ['FMT', 'PT'],
           status: 'Progress',
+          urgent: true,
+          pending: false,
+          internalDeadline: '2026-12-12',
+          externalDeadline: '2026-12-18',
           assignedMonth: '2026-12',
-          updatedAt: '2026-12-10 14:15',
+          updatedAt: '2026-12-11 09:40',
           remarks: [
             {
-              id: 'r-3',
+              id: 'r-2',
               author: 'Joey',
-              text: 'Urgent structural facade follow-up requested by client.',
-              timestamp: '2026-12-06 11:00'
-            },
-            {
-              id: 'r-4',
-              author: 'Admin',
-              text: 'Awaiting calibrated elevation reference sheet from site engineer.',
-              timestamp: '2026-12-10 14:15'
+              text: 'Compiling FMT orthomosaic & PT elevation tables for District B.',
+              timestamp: '2026-12-11 09:40'
             }
           ]
         },
         {
           id: 'case-103',
-          caseNo: 'DS-2026-086',
+          caseNo: 'DS-2026-083',
           district: 'C',
           personInCharge: 'Crystal',
-          types: ['SPT'],
+          types: ['RPT'],
+          status: 'Progress',
           urgent: false,
-          internalDeadline: offsetDate(5),
-          externalDeadline: '',
-          status: 'Assigned',
+          pending: true,
+          internalDeadline: '2026-12-09',
+          externalDeadline: '2026-12-14',
           assignedMonth: '2026-12',
-          updatedAt: '2026-12-10 10:05',
+          updatedAt: '2026-12-09 16:05',
           remarks: [
             {
-              id: 'r-5',
-              author: 'Joey',
-              text: 'Standard SPT baseline survey assigned for District C.',
-              timestamp: '2026-12-10 10:05'
+              id: 'r-3',
+              author: 'Admin',
+              text: 'Marked as Hold while awaiting supplementary site boundary coordinates.',
+              timestamp: '2026-12-09 16:05'
             }
           ]
         },
         {
           id: 'case-104',
-          caseNo: 'DS-2026-081',
+          caseNo: 'DS-2026-084',
           district: 'A',
           personInCharge: 'Crystal',
-          types: ['PT', 'FMT', 'SPT'],
-          urgent: false,
-          internalDeadline: offsetDate(1),
-          externalDeadline: offsetDate(4),
+          types: ['SPT', 'MT'],
           status: 'Reviewing',
+          urgent: false,
+          pending: false,
+          internalDeadline: '2026-12-13',
+          externalDeadline: '2026-12-20',
           assignedMonth: '2026-12',
-          updatedAt: '2026-12-09 18:20',
+          updatedAt: '2026-12-11 11:15',
           remarks: [
             {
-              id: 'r-6',
+              id: 'r-4',
               author: 'Admin',
-              text: 'Mistakes Found — Revision Note: Elevation grid annotations on page 4 need alignment check.',
-              timestamp: '2026-12-09 18:20'
+              text: 'Mistakes Found: Please update Section 3.2 elevation datum reference and re-export.',
+              timestamp: '2026-12-11 11:15'
             }
           ]
         },
         {
           id: 'case-105',
-          caseNo: 'DS-2026-079',
+          caseNo: 'DS-2026-085',
           district: 'B',
           personInCharge: 'Karen',
-          types: ['MT', 'RPT'],
+          types: ['PT'],
+          status: 'Assigned',
           urgent: false,
-          internalDeadline: offsetDate(0),
-          externalDeadline: offsetDate(2),
-          status: 'Submitted',
-          assignedMonth: '2026-11',
-          updatedAt: '2026-11-28 16:45',
+          pending: false,
+          internalDeadline: '2026-12-15',
+          externalDeadline: '2026-12-22',
+          assignedMonth: '2026-12',
+          updatedAt: '2026-12-11 10:00',
           remarks: [
             {
-              id: 'r-7',
+              id: 'r-5',
               author: 'Joey',
-              text: 'Report package uploaded to shared folder. Ready for post-submission check.',
-              timestamp: '2026-11-28 16:45'
+              text: 'Initial dataset received from Drone Space.',
+              timestamp: '2026-12-11 10:00'
             }
           ]
         },
         {
           id: 'case-106',
-          caseNo: 'DS-2026-074',
+          caseNo: 'DS-2026-079',
           district: 'C',
           personInCharge: 'Crystal',
-          types: ['PT', 'RPT'],
-          urgent: false,
-          internalDeadline: '2026-11-20',
-          externalDeadline: '2026-11-25',
+          types: ['MT', 'RPT'],
           status: 'Finished',
+          urgent: false,
+          pending: false,
+          internalDeadline: '2026-11-26',
+          externalDeadline: '2026-11-30',
           assignedMonth: '2026-11',
-          updatedAt: '2026-11-19 15:10',
+          updatedAt: '2026-11-27 17:45',
           remarks: [
             {
-              id: 'r-8',
+              id: 'r-6',
               author: 'Joey',
-              text: 'All OK — Signed off and marked as Finished.',
-              timestamp: '2026-11-19 15:10'
+              text: 'All checks passed and final deliverables archived.',
+              timestamp: '2026-11-27 17:45'
             }
           ]
         },
         {
           id: 'case-107',
-          caseNo: 'DS-2026-068',
+          caseNo: 'DS-2026-074',
           district: 'A',
           personInCharge: 'Crystal',
           types: ['FMT'],
-          urgent: false,
-          internalDeadline: '2026-10-22',
-          externalDeadline: '2026-10-28',
           status: 'Finished',
+          urgent: false,
+          pending: false,
+          internalDeadline: '2026-10-24',
+          externalDeadline: '2026-10-29',
           assignedMonth: '2026-10',
-          updatedAt: '2026-10-21 12:30',
+          updatedAt: '2026-10-25 15:10',
           remarks: [
             {
-              id: 'r-9',
+              id: 'r-7',
               author: 'Joey',
-              text: 'October milestone completed and delivered.',
-              timestamp: '2026-10-21 12:30'
+              text: 'Completed and signed off.',
+              timestamp: '2026-10-25 15:10'
             }
           ]
         }
       ];
 
-      const DEFAULT_NOTIFICATIONS = [
+      const INITIAL_NOTIFICATIONS = [
         {
           id: 'notif-1',
-          target: 'Admin',
-          caseId: 'case-105',
-          caseNo: 'DS-2026-079',
-          title: 'Report Submitted — Ready to Read & Check',
-          detail: 'Case DS-2026-079 (District B · MT, RPT) was marked as Submitted by Joey. Please read and check.',
-          timestamp: '2026-11-28 16:45',
+          targetUser: 'Joey',
+          caseId: 'case-104',
+          caseNo: 'DS-2026-084',
+          title: 'DS-2026-084 Sent to Reviewing by Admin',
+          detail: 'Mistakes Found: Please update Section 3.2 elevation datum reference and re-export.',
+          timestamp: '2026-12-11 11:15',
           read: false
         },
         {
           id: 'notif-2',
-          target: 'Joey',
-          caseId: 'case-104',
+          targetUser: 'Admin',
+          caseId: 'case-101',
           caseNo: 'DS-2026-081',
-          title: 'Mistakes Found — Sent to Reviewing',
-          detail: 'Admin marked DS-2026-081 for Reviewing. Mistake Note: Elevation grid annotations on page 4 need alignment check.',
-          timestamp: '2026-12-09 18:20',
+          title: 'DS-2026-081 已轉為「Upload咗」',
+          detail: 'Joey 已上載並提交 DS-2026-081（A 區），請進行覆核檢查。',
+          timestamp: '2026-12-10 14:20',
           read: false
         }
       ];
@@ -385,29 +354,32 @@
       // =========================================================
       const state = {
         user: null,
-        previewMode: 'desktop',
+        previewMode: 'auto',
+        pendingAccountKey: null,
+        loginPasswordInput: '',
+        loginError: '',
+        loginShake: false,
         activeTab: 'overview',
         cases: [],
         notifications: [],
         selectedCaseId: null,
         showDetailsPanel: true,
         mobileSheetOpen: false,
-        editingCaseId: null,
-        confirmDeleteId: null,
-
-        searchQuery: '',
+        kpiFilter: null,
         districtFilter: 'ALL',
         statusFilter: 'ALL',
-        kpiFilter: null,
         hideFinished: false,
-
-        summaryMonth: 'ALL',
-        financeMonth: 'ALL',
-
+        searchQuery: '',
+        newRemarkText: '',
         mistakeComposerOpen: false,
         mistakeNoteInput: '',
         mistakeNoteError: '',
-
+        confirmDeleteId: null,
+        editingCaseId: null,
+        summaryMonth: 'ALL',
+        financeMonth: 'ALL',
+        toast: '',
+        toastTimer: null,
         form: {
           caseNo: '',
           district: 'A',
@@ -415,86 +387,92 @@
           types: ['PT'],
           urgent: false,
           pending: false,
-          internalDeadline: offsetDate(5),
+          internalDeadline: '2026-12-18',
           externalDeadline: '',
           remark: '',
           error: ''
-        },
-
-        newRemarkText: '',
-        toast: null
+        }
       };
 
       // =========================================================
-      // STORAGE & DATA NORMALIZATION
+      // HELPERS & STORAGE
       // =========================================================
-      function normalizeCase(c) {
-        let status = c.status || 'Assigned';
-        let pending = Boolean(c.pending);
-        if (status === 'In Progress') status = 'Progress';
-        if (status === 'Pending') {
-          pending = true;
-          status = 'Progress';
+      function isAdminZh() {
+        return Boolean(state.user && state.user.id === 'Admin');
+      }
+
+      function getStatusLabel(status) {
+        if (isAdminZh() && STATUS_STYLES[status]) {
+          return STATUS_STYLES[status].zh;
         }
-        if (!STATUS_LIST.includes(status)) status = 'Assigned';
-        const district = DISTRICTS.includes(c.district) ? c.district : 'A';
-        const personInCharge = PEOPLE_IN_CHARGE.includes(c.personInCharge)
-          ? c.personInCharge
-          : getDefaultPersonForDistrict(district);
-        const assignedMonth =
-          c.assignedMonth || (c.internalDeadline ? c.internalDeadline.slice(0, 7) : '2026-12');
-        return {
-          ...c,
-          district,
-          personInCharge,
-          pending,
-          status,
-          assignedMonth,
-          types: Array.isArray(c.types) && c.types.length ? c.types : ['PT'],
-          remarks: Array.isArray(c.remarks) ? c.remarks : []
-        };
+        return status;
+      }
+
+      function getDefaultPersonForDistrict(district) {
+        if (district === 'A' || district === 'C') return 'Crystal';
+        if (district === 'B') return 'Karen';
+        return 'Kevin';
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function formatNowTimestamp() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(
+          now.getHours()
+        )}:${pad(now.getMinutes())}`;
+      }
+
+      function showToast(msg) {
+        state.toast = msg;
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          state.toast = '';
+          render();
+        }, 2800);
+        render();
       }
 
       function loadState() {
         try {
-          const rawCases = localStorage.getItem(STORAGE_KEY);
-          if (rawCases) {
-            const parsed = JSON.parse(rawCases);
-            state.cases =
-              Array.isArray(parsed) && parsed.length
-                ? parsed.map(normalizeCase)
-                : DEFAULT_CASES.map(normalizeCase);
+          const savedCases = localStorage.getItem(STORAGE_KEY);
+          if (savedCases) {
+            const parsed = JSON.parse(savedCases);
+            state.cases = Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_CASES;
           } else {
-            state.cases = DEFAULT_CASES.map(normalizeCase);
-            saveCases();
+            state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
           }
 
-          const rawNotifs = localStorage.getItem(NOTIF_STORAGE_KEY);
-          if (rawNotifs) {
-            const parsedNotifs = JSON.parse(rawNotifs);
-            state.notifications = Array.isArray(parsedNotifs) ? parsedNotifs : [...DEFAULT_NOTIFICATIONS];
+          const savedNotifs = localStorage.getItem(NOTIF_STORAGE_KEY);
+          if (savedNotifs) {
+            const parsedN = JSON.parse(savedNotifs);
+            state.notifications = Array.isArray(parsedN) ? parsedN : INITIAL_NOTIFICATIONS;
           } else {
-            state.notifications = [...DEFAULT_NOTIFICATIONS];
-            saveNotifications();
+            state.notifications = JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS));
           }
 
-          const rawSession = sessionStorage.getItem(SESSION_KEY);
-          if (rawSession) {
-            const parsedUser = JSON.parse(rawSession);
-            if (parsedUser && ACCOUNTS[parsedUser.id]) {
-              state.user = ACCOUNTS[parsedUser.id];
-            }
+          const savedUserId = localStorage.getItem(SESSION_KEY);
+          if (savedUserId && ACCOUNTS[savedUserId]) {
+            state.user = ACCOUNTS[savedUserId];
           }
-        } catch (e) {
-          state.cases = DEFAULT_CASES.map(normalizeCase);
-          state.notifications = [...DEFAULT_NOTIFICATIONS];
+        } catch (err) {
+          state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
+          state.notifications = JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS));
         }
 
         const sorted = getSortedCases(state.cases);
-        if (sorted.length > 0) {
+        if (sorted.length > 0 && !state.selectedCaseId) {
           state.selectedCaseId = sorted[0].id;
         }
-        state.form.caseNo = suggestNextCaseNo();
       }
 
       function saveCases() {
@@ -512,117 +490,25 @@
       function saveSession() {
         try {
           if (state.user) {
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: state.user.id }));
+            localStorage.setItem(SESSION_KEY, state.user.id);
           } else {
-            sessionStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(SESSION_KEY);
           }
         } catch (e) {}
       }
 
-      function pushNotification(target, caseItem, title, detail) {
-        state.notifications.unshift({
-          id: 'notif-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          target,
-          caseId: caseItem.id,
-          caseNo: caseItem.caseNo,
-          title,
-          detail,
-          timestamp: nowTimestamp(),
-          read: false
-        });
-        saveNotifications();
-      }
-
-      function getVisibleNotifications() {
-        if (!state.user) return [];
-        return state.notifications.filter((n) => !n.target || n.target === state.user.id);
-      }
-
-      function showToast(msg) {
-        state.toast = msg;
-        render();
-        setTimeout(() => {
-          if (state.toast === msg) {
-            state.toast = null;
-            render();
-          }
-        }, 2600);
-      }
-
-      // =========================================================
-      // HELPERS: SORTING, DEADLINES, FINANCE, FORMATTING
-      // =========================================================
       function isMobileLayout() {
         if (state.previewMode === 'mobile') return true;
         if (state.previewMode === 'desktop') return false;
         return window.innerWidth < 768;
       }
 
-      function getSortedCases(list) {
-        return [...list].sort((a, b) => {
-          const aFinished = a.status === 'Finished';
-          const bFinished = b.status === 'Finished';
-          if (aFinished !== bFinished) {
-            return aFinished ? 1 : -1;
-          }
-          if (!aFinished && !bFinished && a.urgent !== b.urgent) {
-            return a.urgent ? -1 : 1;
-          }
-          if (a.internalDeadline && b.internalDeadline && a.internalDeadline !== b.internalDeadline) {
-            return a.internalDeadline.localeCompare(b.internalDeadline);
-          }
-          if (a.internalDeadline && !b.internalDeadline) return -1;
-          if (!a.internalDeadline && b.internalDeadline) return 1;
-          return (b.caseNo || '').localeCompare(a.caseNo || '');
-        });
-      }
-
-      function getFilteredCases() {
-        let list = getSortedCases(state.cases);
-
-        if (state.hideFinished && state.statusFilter !== 'Finished') {
-          list = list.filter((c) => c.status !== 'Finished');
-        }
-
-        if (state.kpiFilter === 'URGENT') {
-          list = list.filter((c) => c.urgent && c.status !== 'Finished');
-        } else if (state.kpiFilter === 'Pending') {
-          list = list.filter((c) => c.pending && c.status !== 'Finished');
-        } else if (state.kpiFilter) {
-          list = list.filter((c) => c.status === state.kpiFilter);
-        }
-
-        if (state.districtFilter !== 'ALL') {
-          list = list.filter((c) => c.district === state.districtFilter);
-        }
-
-        if (state.statusFilter === 'Pending') {
-          list = list.filter((c) => c.pending);
-        } else if (state.statusFilter !== 'ALL') {
-          list = list.filter((c) => c.status === state.statusFilter);
-        }
-
-        if (state.searchQuery.trim()) {
-          const q = state.searchQuery.trim().toLowerCase();
-          list = list.filter((c) => {
-            const inCase = c.caseNo.toLowerCase().includes(q);
-            const inDist = `district ${c.district}`.toLowerCase().includes(q);
-            const inPic = (c.personInCharge || '').toLowerCase().includes(q);
-            const inTypes = c.types.join(' ').toLowerCase().includes(q);
-            const inRemarks = c.remarks.some((r) => r.text.toLowerCase().includes(q));
-            return inCase || inDist || inPic || inTypes || inRemarks;
-          });
-        }
-
-        return list;
-      }
-
       function getDeadlineCountdown(dateStr) {
-        const zh = isAdminZh();
         if (!dateStr) {
           return {
-            text: zh ? '冇期限' : 'No deadline',
-            badgeClass: 'bg-slate-100 text-slate-600 border-slate-200'
+            text: isAdminZh() ? '未設期限' : 'No deadline',
+            badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+            diffDays: 9999
           };
         }
         const today = new Date();
@@ -630,368 +516,359 @@
         const parts = dateStr.split('-').map(Number);
         const target = new Date(parts[0], parts[1] - 1, parts[2]);
         target.setHours(0, 0, 0, 0);
-
         const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+        const zh = isAdminZh();
+
         if (diffDays < 0) {
           const overdue = Math.abs(diffDays);
           return {
-            text: zh ? `過期 ${overdue} 日` : `${overdue} ${overdue === 1 ? 'day' : 'days'} overdue`,
-            badgeClass: 'bg-rose-50 text-rose-700 border-rose-300 font-semibold'
+            text: zh ? `已逾期 ${overdue} 日` : `${overdue}d overdue`,
+            badgeClass: 'bg-rose-50 text-rose-700 border-rose-300 font-bold',
+            diffDays
           };
         }
         if (diffDays === 0) {
           return {
             text: zh ? '今日到期' : 'Due today',
-            badgeClass: 'bg-amber-50 text-amber-800 border-amber-300 font-semibold'
+            badgeClass: 'bg-amber-50 text-amber-800 border-amber-300 font-bold',
+            diffDays
           };
         }
-        if (diffDays <= 2) {
+        if (diffDays <= 3) {
           return {
-            text: zh ? `仲有 ${diffDays} 日` : `${diffDays} ${diffDays === 1 ? 'day' : 'days'} left`,
-            badgeClass: 'bg-amber-50 text-amber-800 border-amber-300 font-medium'
+            text: zh ? `尚餘 ${diffDays} 日` : `${diffDays}d left`,
+            badgeClass: 'bg-amber-50 text-amber-800 border-amber-200 font-semibold',
+            diffDays
           };
         }
         return {
-          text: zh ? `仲有 ${diffDays} 日` : `${diffDays} days left`,
-          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-medium'
+          text: zh ? `尚餘 ${diffDays} 日` : `${diffDays}d left`,
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-medium',
+          diffDays
         };
       }
 
-      function calculateCaseFee(caseItem) {
-        let total = 0;
-        const breakdown = [];
-        (caseItem.types || []).forEach((t) => {
-          let fee = FEE_RATES.OTHER;
-          if (t === 'PT') fee = FEE_RATES.PT;
-          else if (t === 'MT') fee = FEE_RATES.MT;
-          total += fee;
-          breakdown.push({ type: t, fee });
-        });
-        return { total, breakdown };
-      }
+      function getSortedCases(list) {
+        return [...list].sort((a, b) => {
+          const aFin = a.status === 'Finished' ? 1 : 0;
+          const bFin = b.status === 'Finished' ? 1 : 0;
+          if (aFin !== bFin) return aFin - bFin;
 
-      function nowTimestamp() {
-        const d = new Date();
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        const hh = String(d.getHours()).padStart(2, '0');
-        const min = String(d.getMinutes()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
-      }
-
-      function suggestNextCaseNo() {
-        let maxNum = 86;
-        state.cases.forEach((c) => {
-          const m = String(c.caseNo).match(/(\d+)$/);
-          if (m) {
-            const n = parseInt(m[1], 10);
-            if (n > maxNum) maxNum = n;
+          if (aFin === 0) {
+            const aUrg = a.urgent ? 0 : 1;
+            const bUrg = b.urgent ? 0 : 1;
+            if (aUrg !== bUrg) return aUrg - bUrg;
           }
+
+          const aDl = a.internalDeadline || '9999-12-31';
+          const bDl = b.internalDeadline || '9999-12-31';
+          if (aDl !== bDl) return aDl.localeCompare(bDl);
+
+          return (a.caseNo || '').localeCompare(b.caseNo || '');
         });
-        return `DS-2026-${String(maxNum + 1).padStart(3, '0')}`;
       }
 
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+      function getFilteredCases() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return getSortedCases(
+          state.cases.filter((c) => {
+            if (state.hideFinished && state.statusFilter !== 'Finished' && c.status === 'Finished') {
+              return false;
+            }
+            if (state.districtFilter !== 'ALL' && c.district !== state.districtFilter) {
+              return false;
+            }
+            if (state.statusFilter !== 'ALL') {
+              if (state.statusFilter === 'Pending') {
+                if (!c.pending) return false;
+              } else if (c.status !== state.statusFilter) {
+                return false;
+              }
+            }
+            if (state.kpiFilter) {
+              if (state.kpiFilter === 'URGENT' && !c.urgent) return false;
+              if (state.kpiFilter === 'PENDING' && !c.pending) return false;
+              if (state.kpiFilter === 'IN_PROGRESS' && !['Assigned', 'Progress'].includes(c.status)) {
+                return false;
+              }
+              if (state.kpiFilter === 'SUBMITTED_REVIEW') {
+                if (!['Submitted', 'Reviewing'].includes(c.status)) return false;
+              }
+              if (state.kpiFilter === 'FINISHED' && c.status !== 'Finished') return false;
+            }
+            if (q) {
+              const pic = c.personInCharge || getDefaultPersonForDistrict(c.district);
+              const hay = `${c.caseNo} ${c.district} ${pic} ${(c.types || []).join(' ')} ${c.status}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+        );
       }
 
-      function formatMonthLabel(ym) {
-        const [y, m] = ym.split('-');
-        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const idx = parseInt(m, 10) - 1;
-        return `${names[idx] || m} ${y}`;
-      }
-
-      function formatExcelSheetMonth(ym) {
-        const [y, m] = ym.split('-');
-        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const idx = parseInt(m, 10) - 1;
-        return `${names[idx] || m} ${y.slice(-2)}`;
-      }
-
-      function getAllMonths() {
-        const currentYm = getCurrentYearMonth();
-        const monthSet = new Set(['2026-10', '2026-11', currentYm]);
-        state.cases.forEach((c) => {
-          if (c.assignedMonth) monthSet.add(c.assignedMonth);
-          if (c.internalDeadline) monthSet.add(c.internalDeadline.slice(0, 7));
-        });
-        return Array.from(monthSet).sort();
-      }
-
-      function getCurrentYearMonth() {
-        const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
-        return `${yyyy}-${mm}`;
-      }
-
-      function getCaseEffectiveMonth(c) {
-        if (c.assignedMonth) return c.assignedMonth;
-        if (c.internalDeadline) return c.internalDeadline.slice(0, 7);
-        return getCurrentYearMonth();
-      }
-
-      function getJoeyFinanceBucket(c) {
-        const isCompletedOrSubmitted = c.status === 'Submitted' || c.status === 'Finished';
-        if (!isCompletedOrSubmitted) {
-          return 'UPCOMING';
-        }
-        const currentYm = getCurrentYearMonth();
-        const caseYm = getCaseEffectiveMonth(c);
-        return caseYm < currentYm ? 'CHARGED' : 'THIS_MONTH';
+      function renderStatusBadge(status) {
+        const cfg = STATUS_STYLES[status] || STATUS_STYLES.Assigned;
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+          cfg.badge
+        }">${escapeHtml(getStatusLabel(status))}</span>`;
       }
 
       // =========================================================
-      // AUTHENTICATION HANDLERS (DIRECT ACCOUNT SELECTION)
+      // AUTHENTICATION HANDLERS
       // =========================================================
       function enterAccount(accountKey) {
-        const acc = ACCOUNTS[accountKey];
-        if (!acc) return;
-        state.user = acc;
+        const acct = ACCOUNTS[accountKey];
+        if (!acct) return;
+        if (acct.password) {
+          state.pendingAccountKey = accountKey;
+          state.loginPasswordInput = '';
+          state.loginError = '';
+          state.loginShake = false;
+          render();
+          setTimeout(() => {
+            const inp = document.getElementById('account-password-input');
+            if (inp) inp.focus();
+          }, 30);
+          return;
+        }
+        completeLogin(acct);
+      }
+
+      function handlePasswordLoginSubmit(e) {
+        e.preventDefault();
+        const acct = ACCOUNTS[state.pendingAccountKey];
+        if (!acct) return;
+        if (state.loginPasswordInput === acct.password) {
+          completeLogin(acct);
+        } else {
+          state.loginError = 'Incorrect password. Please try again.';
+          state.loginShake = true;
+          render();
+          setTimeout(() => {
+            state.loginShake = false;
+          }, 400);
+        }
+      }
+
+      function completeLogin(acct) {
+        state.user = acct;
+        state.pendingAccountKey = null;
+        state.loginPasswordInput = '';
+        state.loginError = '';
         state.activeTab = 'overview';
-        state.showDetailsPanel = true;
         state.mobileSheetOpen = false;
-        state.mistakeComposerOpen = false;
-        state.confirmDeleteId = null;
         saveSession();
         render();
       }
 
       function handleLogout() {
         state.user = null;
-        state.editingCaseId = null;
-        state.mistakeComposerOpen = false;
+        state.pendingAccountKey = null;
+        state.loginPasswordInput = '';
+        state.loginError = '';
+        state.activeTab = 'overview';
         state.mobileSheetOpen = false;
-        state.confirmDeleteId = null;
         saveSession();
         render();
       }
 
       // =========================================================
-      // CASE MUTATIONS & WORKFLOW ACTIONS
+      // NOTIFICATIONS & CASE WORKFLOW ACTIONS
       // =========================================================
-      function updateCaseStatus(caseId, newStatus) {
-        if (!state.user) return;
-        const item = state.cases.find((c) => c.id === caseId);
-        if (!item || item.status === newStatus) return;
+      function getVisibleNotifications() {
+        if (!state.user) return [];
+        return state.notifications.filter((n) => n.targetUser === state.user.id);
+      }
 
+      function pushNotification(targetUser, caseObj, title, detail) {
+        state.notifications.unshift({
+          id: 'notif-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          targetUser,
+          caseId: caseObj.id,
+          caseNo: caseObj.caseNo,
+          title,
+          detail,
+          timestamp: formatNowTimestamp(),
+          read: false
+        });
+        saveNotifications();
+      }
+
+      function updateCaseStatus(caseId, newStatus) {
+        const item = state.cases.find((c) => c.id === caseId);
+        if (!item || !state.user) return;
         const isJoey = state.user.id === 'Joey';
         const isAdmin = state.user.id === 'Admin';
 
         if (!isJoey && !isAdmin) return;
-
-        // Admin restrictions:
-        // - Cannot mark Finished
-        // - Can mark Submitted -> Reviewing (with mistake remark)
         if (isAdmin) {
-          if (newStatus === 'Finished') return;
-          if (item.status === 'Submitted' && newStatus === 'Reviewing') {
+          if (newStatus === 'Reviewing' && item.status === 'Submitted') {
             state.mistakeComposerOpen = true;
             state.mistakeNoteInput = '';
             state.mistakeNoteError = '';
             render();
-            return;
           }
           return;
         }
 
-        // Joey full workflow
-        if (item.status === 'Submitted' && newStatus === 'Reviewing') {
-          state.mistakeComposerOpen = true;
-          state.mistakeNoteInput = '';
-          state.mistakeNoteError = '';
-          render();
-          return;
-        }
-
-        const prevStatus = item.status;
+        if (item.status === newStatus) return;
+        const oldStatus = item.status;
         item.status = newStatus;
-        item.updatedAt = nowTimestamp();
-        state.mistakeComposerOpen = false;
-        state.mistakeNoteError = '';
+        item.updatedAt = formatNowTimestamp();
 
-        item.remarks.push({
+        item.remarks.unshift({
           id: 'rem-' + Date.now(),
           author: state.user.name,
-          text: `Status updated from "${prevStatus}" to "${newStatus}".`,
-          timestamp: nowTimestamp()
+          text: `Status updated from ${oldStatus} to ${newStatus}.`,
+          timestamp: item.updatedAt
         });
 
         if (newStatus === 'Submitted') {
           pushNotification(
             'Admin',
             item,
-            `Report Submitted — ${item.caseNo}`,
-            `${item.caseNo} (District ${item.district} · ${item.types.join(', ')}) was marked as Submitted by Joey. Please read and check.`
+            `${item.caseNo} 已轉為「Upload咗」`,
+            `Joey 已將 ${item.caseNo}（${item.district} 區）標記為 Upload咗，請覆核。`
           );
-        } else if (prevStatus === 'Reviewing' && newStatus === 'Finished') {
+        } else if (oldStatus === 'Reviewing' && newStatus === 'Finished') {
           pushNotification(
             'Admin',
             item,
-            `Revisions Completed — ${item.caseNo}`,
-            `${item.caseNo} was updated from Reviewing to Finished by Joey.`
+            `${item.caseNo} 已改好 / 完成`,
+            `Joey 已完成 ${item.caseNo} 的修改並標記為「改好 / 完成」。`
           );
         }
 
         saveCases();
-        showToast(`${item.caseNo} updated to ${newStatus}`);
-        render();
+        showToast(`${item.caseNo} → ${getStatusLabel(newStatus)}`);
       }
 
       function toggleCasePending(caseId) {
-        if (!state.user || (state.user.id !== 'Joey' && state.user.id !== 'Admin')) return;
         const item = state.cases.find((c) => c.id === caseId);
-        if (!item) return;
+        if (!item || !state.user) return;
+        if (state.user.id !== 'Joey' && state.user.id !== 'Admin') return;
 
-        const zh = isAdminZh();
         item.pending = !item.pending;
-        item.updatedAt = nowTimestamp();
-
-        const statusText = item.pending ? 'Marked as Pending (Hold)' : 'Cleared Pending (Hold)';
-        item.remarks.push({
+        item.updatedAt = formatNowTimestamp();
+        const zh = isAdminZh();
+        item.remarks.unshift({
           id: 'rem-' + Date.now(),
           author: state.user.name,
-          text: `${statusText}.`,
-          timestamp: nowTimestamp()
+          text: item.pending
+            ? zh
+              ? '已標記為 Hold。'
+              : 'Flagged as Pending.'
+            : zh
+            ? '已解除 Hold 狀態。'
+            : 'Cleared Pending flag.',
+          timestamp: item.updatedAt
         });
-
-        if (state.user.id === 'Admin') {
-          pushNotification(
-            'Joey',
-            item,
-            item.pending ? `Case Marked Pending — ${item.caseNo}` : `Pending Cleared — ${item.caseNo}`,
-            `Admin ${item.pending ? 'marked' : 'unmarked'} ${item.caseNo} as Pending (Hold).`
-          );
-        }
 
         saveCases();
         showToast(
           zh
-            ? `${item.caseNo} ${item.pending ? '已標記為 Hold' : '已取消 Hold'}`
-            : `${item.caseNo} ${item.pending ? 'marked as Pending' : 'removed from Pending'}`
+            ? `${item.caseNo} ${item.pending ? '已標記 Hold' : '已解除 Hold'}`
+            : `${item.caseNo} ${item.pending ? 'marked Pending' : 'Pending cleared'}`
         );
-        render();
       }
 
       function confirmSendToReviewingWithMistake(caseId) {
-        if (!state.user || (state.user.id !== 'Joey' && state.user.id !== 'Admin')) return;
         const item = state.cases.find((c) => c.id === caseId);
-        if (!item) return;
-
+        if (!item || !state.user) return;
         const note = state.mistakeNoteInput.trim();
         if (!note) {
           state.mistakeNoteError = isAdminZh()
-            ? '轉去「改緊」之前，請先輸入需要修改嘅地方。'
-            : 'Please enter a remark describing the mistakes before sending to Reviewing.';
+            ? '請填寫需要修改的內容。'
+            : 'Please enter a mistake description before sending to Reviewing.';
           render();
           return;
         }
 
         item.status = 'Reviewing';
-        item.updatedAt = nowTimestamp();
-        item.remarks.push({
+        item.updatedAt = formatNowTimestamp();
+        item.remarks.unshift({
           id: 'rem-' + Date.now(),
           author: state.user.name,
-          text: `Mistakes Found — Sent to Reviewing: ${note}`,
-          timestamp: nowTimestamp()
+          text: `Mistakes Found → Reviewing: ${note}`,
+          timestamp: item.updatedAt
         });
 
         pushNotification(
           'Joey',
           item,
-          `Mistakes Found — ${item.caseNo} Sent to Reviewing`,
-          `${state.user.name} marked ${item.caseNo} for Reviewing. Mistake Note: ${note}`
+          `${item.caseNo} Sent to Reviewing by ${state.user.name}`,
+          `Mistakes Found: ${note}`
         );
 
         state.mistakeComposerOpen = false;
         state.mistakeNoteInput = '';
         state.mistakeNoteError = '';
         saveCases();
-        showToast(isAdminZh() ? `${item.caseNo} 已轉為改緊` : `${item.caseNo} sent to Reviewing`);
-        render();
+        showToast(isAdminZh() ? `${item.caseNo} 已轉為「要改」並通知 Joey` : `${item.caseNo} sent to Reviewing`);
       }
 
       function markSubmittedAsAllOkFinished(caseId) {
-        if (!state.user || state.user.id !== 'Joey') return;
         const item = state.cases.find((c) => c.id === caseId);
-        if (!item) return;
-
+        if (!item || !state.user || state.user.id !== 'Joey') return;
         item.status = 'Finished';
-        item.updatedAt = nowTimestamp();
-        item.remarks.push({
+        item.updatedAt = formatNowTimestamp();
+        item.remarks.unshift({
           id: 'rem-' + Date.now(),
-          author: state.user.name,
-          text: 'All OK — Report checked with no mistakes and marked as Finished.',
-          timestamp: nowTimestamp()
+          author: 'Joey',
+          text: 'All OK → Marked as Finished.',
+          timestamp: item.updatedAt
         });
-
-        state.mistakeComposerOpen = false;
-        state.mistakeNoteInput = '';
-        state.mistakeNoteError = '';
         saveCases();
         showToast(`${item.caseNo} marked as Finished`);
-        render();
       }
 
       function addRemarkToSelectedCase(e) {
-        if (e) e.preventDefault();
-        if (!state.user || (state.user.id !== 'Joey' && state.user.id !== 'Admin')) return;
-        const text = state.newRemarkText.trim();
-        if (!text || !state.selectedCaseId) return;
-
+        e.preventDefault();
         const item = state.cases.find((c) => c.id === state.selectedCaseId);
-        if (!item) return;
+        if (!item || !state.user) return;
+        const txt = state.newRemarkText.trim();
+        if (!txt) return;
 
-        item.remarks.push({
+        item.updatedAt = formatNowTimestamp();
+        item.remarks.unshift({
           id: 'rem-' + Date.now(),
           author: state.user.name,
-          text,
-          timestamp: nowTimestamp()
+          text: txt,
+          timestamp: item.updatedAt
         });
-        item.updatedAt = nowTimestamp();
         state.newRemarkText = '';
         saveCases();
-        showToast(isAdminZh() ? '已新增備註' : 'Remark added');
         render();
       }
 
       function startNewAssign() {
-        if (!state.user || !state.user.canEditCases) return;
         state.editingCaseId = null;
+        state.activeTab = 'assign';
         state.form = {
-          caseNo: suggestNextCaseNo(),
+          caseNo: '',
           district: 'A',
           personInCharge: getDefaultPersonForDistrict('A'),
           types: ['PT'],
           urgent: false,
           pending: false,
-          internalDeadline: offsetDate(5),
+          internalDeadline: '2026-12-18',
           externalDeadline: '',
           remark: '',
           error: ''
         };
-        state.activeTab = 'assign';
         render();
       }
 
       function startEditCase(caseId) {
-        if (!state.user || !state.user.canEditCases) return;
         const item = state.cases.find((c) => c.id === caseId);
         if (!item) return;
-
         state.editingCaseId = item.id;
+        state.activeTab = 'assign';
         state.form = {
           caseNo: item.caseNo,
           district: item.district,
           personInCharge: item.personInCharge || getDefaultPersonForDistrict(item.district),
-          types: [...item.types],
+          types: [...(item.types || [])],
           urgent: Boolean(item.urgent),
           pending: Boolean(item.pending),
           internalDeadline: item.internalDeadline || '',
@@ -999,183 +876,200 @@
           remark: '',
           error: ''
         };
-        state.activeTab = 'assign';
-        render();
-      }
-
-      function deleteCase(caseId) {
-        if (!state.user || !state.user.canEditCases) return;
-        const item = state.cases.find((c) => c.id === caseId);
-        if (!item) return;
-
-        state.cases = state.cases.filter((c) => c.id !== caseId);
-        state.confirmDeleteId = null;
-        saveCases();
-        const remaining = getSortedCases(state.cases);
-        state.selectedCaseId = remaining.length ? remaining[0].id : null;
-        showToast(`Deleted ${item.caseNo}`);
         render();
       }
 
       function toggleFormReportType(type) {
-        const current = state.form.types;
-        if (current.includes(type)) {
-          if (current.length === 1) {
-            state.form.error = 'At least one Type of Report must be selected.';
-            render();
-            return;
-          }
-          state.form.types = current.filter((t) => t !== type);
+        const idx = state.form.types.indexOf(type);
+        if (idx >= 0) {
+          state.form.types.splice(idx, 1);
         } else {
-          state.form.types = [...current, type];
+          state.form.types.push(type);
         }
-        state.form.error = '';
         render();
       }
 
       function handleAssignSubmit(e) {
-        if (e) e.preventDefault();
-        if (!state.user || !state.user.canEditCases) return;
-
+        e.preventDefault();
         const caseNo = state.form.caseNo.trim();
         if (!caseNo) {
           state.form.error = 'Please enter a Case No.';
           render();
           return;
         }
-        if (!DISTRICTS.includes(state.form.district)) {
-          state.form.error = 'Please select District A, B, or C.';
-          render();
-          return;
-        }
-        if (!PEOPLE_IN_CHARGE.includes(state.form.personInCharge)) {
-          state.form.error = 'Please select a Person-in-charge.';
-          render();
-          return;
-        }
-        if (!state.form.types || state.form.types.length < 1) {
+        if (!state.form.types || state.form.types.length === 0) {
           state.form.error = 'Please select at least one Type of Report.';
           render();
           return;
         }
         if (!state.form.internalDeadline) {
-          state.form.error = 'Internal Deadline is required.';
+          state.form.error = 'Please select an Internal Deadline.';
           render();
           return;
         }
 
-        const derivedMonth = state.form.internalDeadline.slice(0, 7) || getCurrentYearMonth();
+        const nowStr = formatNowTimestamp();
+        const derivedMonth = state.form.internalDeadline.slice(0, 7);
 
         if (state.editingCaseId) {
-          const item = state.cases.find((c) => c.id === state.editingCaseId);
-          if (item) {
-            item.caseNo = caseNo;
-            item.district = state.form.district;
-            item.personInCharge = state.form.personInCharge;
-            item.types = [...state.form.types];
-            item.urgent = Boolean(state.form.urgent);
-            item.pending = Boolean(state.form.pending);
-            item.internalDeadline = state.form.internalDeadline;
-            item.externalDeadline = state.form.externalDeadline || '';
-            item.assignedMonth = derivedMonth;
-            item.updatedAt = nowTimestamp();
+          const existing = state.cases.find((c) => c.id === state.editingCaseId);
+          if (existing) {
+            existing.caseNo = caseNo;
+            existing.district = state.form.district;
+            existing.personInCharge = state.form.personInCharge;
+            existing.types = [...state.form.types];
+            existing.urgent = Boolean(state.form.urgent);
+            existing.pending = Boolean(state.form.pending);
+            existing.internalDeadline = state.form.internalDeadline;
+            existing.externalDeadline = state.form.externalDeadline || '';
+            existing.assignedMonth = derivedMonth;
+            existing.updatedAt = nowStr;
             if (state.form.remark.trim()) {
-              item.remarks.push({
+              existing.remarks.unshift({
                 id: 'rem-' + Date.now(),
                 author: state.user.name,
                 text: state.form.remark.trim(),
-                timestamp: nowTimestamp()
+                timestamp: nowStr
               });
             }
-            state.selectedCaseId = item.id;
-            showToast(`Updated ${item.caseNo}`);
+            state.selectedCaseId = existing.id;
           }
-        } else {
-          const newCase = {
-            id: 'case-' + Date.now(),
-            caseNo,
-            district: state.form.district,
-            personInCharge: state.form.personInCharge,
-            types: [...state.form.types],
-            urgent: Boolean(state.form.urgent),
-            pending: Boolean(state.form.pending),
-            internalDeadline: state.form.internalDeadline,
-            externalDeadline: state.form.externalDeadline || '',
-            status: 'Assigned',
-            assignedMonth: derivedMonth,
-            updatedAt: nowTimestamp(),
-            remarks: [
-              {
-                id: 'rem-' + Date.now(),
-                author: state.user.name,
-                text: state.form.remark.trim()
-                  ? state.form.remark.trim()
-                  : `Case assigned to District ${state.form.district} · PIC: ${state.form.personInCharge} (${state.form.types.join(', ')}).`,
-                timestamp: nowTimestamp()
-              }
-            ]
-          };
-          state.cases.unshift(newCase);
-          state.selectedCaseId = newCase.id;
-          showToast(`Assigned ${newCase.caseNo}`);
-        }
-
-        state.editingCaseId = null;
-        state.activeTab = 'overview';
-        state.showDetailsPanel = true;
-        saveCases();
-        render();
-      }
-
-      // =========================================================
-      // EXCEL EXPORT FOR MONTHLY SUMMARY (LATEST SHEET ON LEFT)
-      // =========================================================
-      function exportMonthlySummaryToExcel() {
-        if (typeof XLSX === 'undefined') {
-          showToast('Excel library is still loading. Please try again.');
+          state.editingCaseId = null;
+          state.activeTab = 'overview';
+          saveCases();
+          showToast(`Updated ${caseNo}`);
           return;
         }
 
-        const monthsDesc = getAllMonths().sort().reverse();
+        const newCase = {
+          id: 'case-' + Date.now(),
+          caseNo,
+          district: state.form.district,
+          personInCharge: state.form.personInCharge,
+          types: [...state.form.types],
+          status: 'Assigned',
+          urgent: Boolean(state.form.urgent),
+          pending: Boolean(state.form.pending),
+          internalDeadline: state.form.internalDeadline,
+          externalDeadline: state.form.externalDeadline || '',
+          assignedMonth: derivedMonth,
+          updatedAt: nowStr,
+          remarks: state.form.remark.trim()
+            ? [
+                {
+                  id: 'rem-' + Date.now(),
+                  author: state.user.name,
+                  text: state.form.remark.trim(),
+                  timestamp: nowStr
+                }
+              ]
+            : []
+        };
+
+        state.cases.unshift(newCase);
+        state.selectedCaseId = newCase.id;
+        state.activeTab = 'overview';
+        saveCases();
+        showToast(`Assigned ${caseNo}`);
+      }
+
+      function deleteCase(caseId) {
+        const idx = state.cases.findIndex((c) => c.id === caseId);
+        if (idx === -1) return;
+        const removed = state.cases[idx];
+        state.cases.splice(idx, 1);
+        state.confirmDeleteId = null;
+        if (state.selectedCaseId === caseId) {
+          const sorted = getSortedCases(state.cases);
+          state.selectedCaseId = sorted.length > 0 ? sorted[0].id : null;
+        }
+        saveCases();
+        showToast(`Deleted ${removed.caseNo}`);
+      }
+
+      // =========================================================
+      // MONTHS, FINANCE & EXCEL EXPORT
+      // =========================================================
+      function getCurrentYearMonth() {
+        return '2026-12';
+      }
+
+      function getCaseEffectiveMonth(c) {
+        if (c.assignedMonth) return c.assignedMonth;
+        if (c.internalDeadline && c.internalDeadline.length >= 7) {
+          return c.internalDeadline.slice(0, 7);
+        }
+        return getCurrentYearMonth();
+      }
+
+      function getAllMonths() {
+        const set = new Set([getCurrentYearMonth()]);
+        state.cases.forEach((c) => {
+          set.add(getCaseEffectiveMonth(c));
+        });
+        return Array.from(set).sort((a, b) => b.localeCompare(a));
+      }
+
+      function formatMonthLabel(ym) {
+        if (!ym || ym.length < 7) return ym || '';
+        const [y, m] = ym.split('-');
+        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const idx = parseInt(m, 10) - 1;
+        return `${names[idx] || m} ${y}`;
+      }
+
+      function formatExcelSheetName(ym) {
+        if (!ym || ym.length < 7) return 'Summary';
+        const [y, m] = ym.split('-');
+        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const idx = parseInt(m, 10) - 1;
+        return `${names[idx] || m} ${y}`;
+      }
+
+      function getJoeyFinanceBucket(c) {
+        const isDoneOrSubmitted = c.status === 'Submitted' || c.status === 'Finished';
+        if (!isDoneOrSubmitted) return 'UPCOMING';
+        const effYm = getCaseEffectiveMonth(c);
+        const curYm = getCurrentYearMonth();
+        return effYm >= curYm ? 'THIS_MONTH' : 'CHARGED';
+      }
+
+      function calculateCaseFee(c) {
+        let total = 0;
+        const breakdown = (c.types || []).map((t) => {
+          const fee = t === 'PT' ? FEE_RATES.PT : t === 'MT' ? FEE_RATES.MT : FEE_RATES.OTHER;
+          total += fee;
+          return { type: t, fee };
+        });
+        return { total, breakdown };
+      }
+
+      function exportMonthlySummaryToExcel() {
+        if (typeof XLSX === 'undefined') {
+          showToast('Excel library loading, please try again.');
+          return;
+        }
+        const months = getAllMonths();
         const wb = XLSX.utils.book_new();
 
-        monthsDesc.forEach((ym) => {
-          const sheetName = formatExcelSheetMonth(ym);
-          const monthLabel = formatMonthLabel(ym);
+        months.forEach((ym) => {
           const inMonth = getSortedCases(
-            state.cases.filter(
-              (c) => c.assignedMonth === ym || (c.internalDeadline && c.internalDeadline.startsWith(ym))
-            )
+            state.cases.filter((c) => getCaseEffectiveMonth(c) === ym)
           );
-
-          const totalCount = inMonth.length;
-          const submittedCount = inMonth.filter((c) =>
+          const submittedReached = inMonth.filter((c) =>
             ['Submitted', 'Reviewing', 'Finished'].includes(c.status)
           ).length;
           const finishedCount = inMonth.filter((c) => c.status === 'Finished').length;
-          const pipelineCount = inMonth.filter((c) =>
-            ['Assigned', 'Progress', 'Pending'].includes(c.status)
-          ).length;
           const urgentCount = inMonth.filter((c) => c.urgent).length;
 
           const rows = [
-            [`Report Hub — Monthly Summary (${monthLabel})`],
-            ['between Drone Space and Joey'],
+            ['Report Hub — Monthly Summary', formatMonthLabel(ym)],
             [],
-            ['Monthly Summary Metrics', 'Count'],
-            ['Total Reports', totalCount],
-            ['Submitted Reached (Submitted / Reviewing / Finished)', submittedCount],
+            ['Metric', 'Count'],
+            ['Total Reports', inMonth.length],
+            ['Submitted Reached', submittedReached],
             ['Finished', finishedCount],
-            ['Completion Rate', totalCount ? `${Math.round((finishedCount / totalCount) * 100)}%` : '0%'],
-            ['In Pipeline (Assigned / Progress / Pending)', pipelineCount],
-            ['Urgent Priority Cases', urgentCount],
-            [],
-            ['District Breakdown', 'Total Reports', 'Finished Reports'],
-            ...DISTRICTS.map((d) => {
-              const dList = inMonth.filter((c) => c.district === d);
-              const dDone = dList.filter((c) => c.status === 'Finished').length;
-              return [`District ${d}`, dList.length, dDone];
-            }),
+            ['Urgent Cases', urgentCount],
             [],
             [
               'Case No.',
@@ -1183,91 +1077,79 @@
               'Person-in-charge',
               'Report Types',
               'Priority',
+              'Pending',
               'Status',
               'Internal Deadline',
-              'Internal Timeline',
               'External Deadline',
               'Last Updated',
-              'Remarks & Progress Log'
+              'Remarks'
             ]
           ];
 
-          if (inMonth.length === 0) {
-            rows.push(['No cases recorded for this month']);
-          } else {
-            inMonth.forEach((c) => {
-              const countdown = getDeadlineCountdown(c.internalDeadline);
-              const remarksJoined = (c.remarks || [])
-                .map((r) => `[${r.timestamp}] ${r.author}: ${r.text}`)
-                .join(' | ');
-              rows.push([
-                c.caseNo,
-                `District ${c.district}`,
-                c.personInCharge || getDefaultPersonForDistrict(c.district),
-                (c.types || []).join(', '),
-                c.urgent ? 'Urgent' : 'Standard',
-                c.status,
-                c.internalDeadline || 'Not set',
-                countdown.text,
-                c.externalDeadline || 'Not set',
-                c.updatedAt || '',
-                remarksJoined
-              ]);
-            });
-          }
+          inMonth.forEach((c) => {
+            const pic = c.personInCharge || getDefaultPersonForDistrict(c.district);
+            const remarksText = (c.remarks || [])
+              .map((r) => `[${r.timestamp}] ${r.author}: ${r.text}`)
+              .join(' | ');
+            rows.push([
+              c.caseNo,
+              `District ${c.district}`,
+              pic,
+              (c.types || []).join(', '),
+              c.urgent ? 'Urgent' : 'Standard',
+              c.pending ? 'Yes' : 'No',
+              c.status,
+              c.internalDeadline || '',
+              c.externalDeadline || '',
+              c.updatedAt || '',
+              remarksText
+            ]);
+          });
 
           const ws = XLSX.utils.aoa_to_sheet(rows);
-          ws['!cols'] = [
-            { wch: 16 },
-            { wch: 14 },
-            { wch: 18 },
-            { wch: 22 },
-            { wch: 12 },
-            { wch: 14 },
-            { wch: 18 },
-            { wch: 18 },
-            { wch: 18 },
-            { wch: 18 },
-            { wch: 52 }
-          ];
-          XLSX.utils.book_append_sheet(wb, ws, sheetName);
+          XLSX.utils.book_append_sheet(wb, ws, formatExcelSheetName(ym));
         });
 
-        const todayStr = offsetDate(0);
+        const todayStr = new Date().toISOString().slice(0, 10);
         XLSX.writeFile(wb, `Report_Hub_Monthly_Summary_${todayStr}.xlsx`);
-        showToast('Monthly Summary exported to Excel');
+        showToast(isAdminZh() ? '已匯出 Excel 報表' : 'Exported Monthly Summary Excel');
       }
 
       // =========================================================
-      // UI COMPONENTS: PREVIEW SWITCHER, BRAND, STATUS BADGE
+      // UI COMPONENTS: BRANDING, SWITCHER, LOGIN, NAVBAR, OVERVIEW
       // =========================================================
-      function renderPreviewSwitcher() {
-        const modes = [
-          { id: 'desktop', label: 'Desktop' },
-          { id: 'mobile', label: 'Mobile' },
-          { id: 'auto', label: 'Auto' }
-        ];
+      function renderBrandEmblem() {
         return `
-          <div class="bg-[#F4EFE6] border-b border-[#E5DEC9] px-4 py-1.5 flex items-center justify-between text-xs text-slate-600">
-            <div class="flex items-center gap-2">
-              <span class="inline-block w-2 h-2 rounded-full bg-[#C5A059]"></span>
-              <span class="font-medium tracking-wide text-slate-700">Report Hub Workspace</span>
-            </div>
-            <div class="flex items-center gap-1 bg-white/90 border border-[#E5DEC9] rounded-full p-0.5 shadow-sm">
-              ${modes
+          <div class="w-10 h-10 rounded-2xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center text-[#8B6B2E] shadow-sm shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M12 3L4 7.5v9L12 21l8-4.5v-9L12 3z"></path>
+              <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path>
+            </svg>
+          </div>
+        `;
+      }
+
+      function renderPreviewSwitcher() {
+        return `
+          <div class="bg-[#F4EFE6] border-b border-[#E5DEC9] px-4 py-1.5 text-[11px] flex items-center justify-between gap-2">
+            <span class="font-semibold text-[#8B6B2E] tracking-wide">
+              Report Hub · between Drone Space and Joey
+            </span>
+            <div class="flex items-center gap-1">
+              ${['auto', 'desktop', 'mobile']
                 .map(
                   (m) => `
-                  <button
-                    type="button"
-                    data-action="set-preview"
-                    data-mode="${m.id}"
-                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                      state.previewMode === m.id
-                        ? 'bg-[#F9F3E6] text-[#9A7732] border border-[#C5A059]'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }"
-                  >${m.label}</button>
-                `
+                <button
+                  type="button"
+                  data-action="set-preview"
+                  data-mode="${m}"
+                  class="px-2 py-0.5 rounded-md font-semibold capitalize transition cursor-pointer ${
+                    state.previewMode === m
+                      ? 'bg-white text-slate-900 border border-[#C5A059] shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }"
+                >${m}</button>
+              `
                 )
                 .join('')}
             </div>
@@ -1275,101 +1157,111 @@
         `;
       }
 
-      function renderBrandEmblem(sizeClass = 'w-14 h-14') {
-        return `
-          <div class="${sizeClass} rounded-2xl bg-[#F9F3E6] border border-[#C5A059]/60 flex items-center justify-center shadow-xs">
-            <svg class="w-7 h-7 text-[#9A7732]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-              <path d="M2 17l10 5 10-5"/>
-              <path d="M2 12l10 5 10-5"/>
-            </svg>
-          </div>
-        `;
-      }
-
-      function renderStatusBadge(status) {
-        const cfg = STATUS_STYLES[status] || STATUS_STYLES.Assigned;
-        const label = getStatusLabel(status);
-        return `
-          <span class="inline-flex items-center justify-center text-center leading-tight px-2.5 py-1 rounded-full text-[11px] font-semibold border ${cfg.badge} max-w-[105px]">
-            ${escapeHtml(label)}
-          </span>
-        `;
-      }
-
-      // =========================================================
-      // ONE-CLICK ACCOUNT ENTRY SCREEN (NO ID/PASSWORD TYPING)
-      // =========================================================
       function renderLoginScreen(mobile) {
-        const editionLabel = mobile ? 'MOBILE EDITION' : 'DESKTOP EDITION';
-
+        const pendingAcct = state.pendingAccountKey ? ACCOUNTS[state.pendingAccountKey] : null;
         return `
           <div class="min-h-screen flex flex-col bg-[#FBF9F5]">
             ${renderPreviewSwitcher()}
-            <div class="flex-1 flex items-center justify-center p-4 md:p-8">
-              <div class="w-full ${
-                mobile ? 'max-w-[430px]' : 'max-w-5xl'
-              } bg-white border border-[#E5DEC9] rounded-3xl shadow-xl shadow-stone-200/60 overflow-hidden grid ${
-                mobile ? 'grid-cols-1' : 'grid-cols-12'
-              }">
+
+            <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
+              <div class="w-full max-w-md bg-white border border-[#E5DEC9] rounded-3xl shadow-sm overflow-hidden animate-fade-in">
                 
-                <!-- Left Branding Panel -->
-                <div class="${
-                  mobile ? 'px-8 pt-9 pb-7 border-b' : 'col-span-5 px-10 py-14 border-r'
-                } bg-[#F9F5EC] border-[#E5DEC9] flex flex-col items-center justify-center text-center">
-                  <span class="inline-flex items-center px-3.5 py-1 rounded-full text-[11px] font-bold tracking-[0.18em] uppercase bg-white text-[#9A7732] border border-[#C5A059]/60 mb-6">
-                    ${editionLabel}
+                <!-- Editorial Top Banner -->
+                <div class="px-8 pt-8 pb-6 bg-[#FBF9F5]/90 border-b border-[#EFE9DC] flex flex-col items-center text-center">
+                  ${renderBrandEmblem()}
+                  <span class="mt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8B6B2E]">
+                    DRONE SPACE × JOEY
                   </span>
-
-                  ${renderBrandEmblem('w-16 h-16 mb-5')}
-
-                  <h1 class="font-serif-editorial text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">
+                  <h1 class="font-serif-editorial text-3xl font-bold text-slate-800 mt-1">
                     Report Hub
                   </h1>
-                  <p class="mt-2.5 text-sm md:text-base font-medium text-[#8B6B2E]">
+                  <p class="text-xs text-slate-500 mt-1">
                     between Drone Space and Joey
                   </p>
                 </div>
 
-                <!-- Right One-Click Account Selection -->
-                <div class="${
-                  mobile ? 'px-7 pt-9 pb-9' : 'col-span-7 px-12 md:px-16 pt-14 pb-12'
-                } bg-white flex flex-col justify-center">
-                  
-                  <h2 class="font-serif-editorial text-3xl font-bold text-slate-800 mb-3">
-                    Select Account
-                  </h2>
-                  <p class="text-xs text-slate-500 mb-8">
-                    Choose an account below to enter the workspace directly.
-                  </p>
-
-                  <div class="space-y-3.5">
-                    ${Object.values(ACCOUNTS)
-                      .map(
-                        (acc) => `
-                      <button
-                        type="button"
-                        data-action="enter-account"
-                        data-account="${acc.id}"
-                        class="w-full group flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-[#F9F5EC] hover:bg-[#F3EBD9] border border-[#E5DEC9] hover:border-[#C5A059] transition cursor-pointer shadow-xs"
-                      >
-                        <div class="flex items-center gap-3.5">
-                          <div class="w-11 h-11 rounded-xl bg-white border border-[#C5A059]/50 flex items-center justify-center font-serif-editorial text-lg font-bold text-[#8B6B2E]">
-                            ${escapeHtml(acc.name.charAt(0))}
-                          </div>
-                          <span class="font-serif-editorial text-xl font-bold text-slate-800 group-hover:text-[#8B6B2E] transition">
-                            ${escapeHtml(acc.name)}
-                          </span>
-                        </div>
-                        <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white group-hover:bg-[#C5A059] text-xs font-semibold text-[#8B6B2E] group-hover:text-white border border-[#E5DEC9] group-hover:border-[#C5A059] transition">
-                          <span>Enter</span>
-                          <span>&rarr;</span>
-                        </span>
-                      </button>
-                    `
-                      )
-                      .join('')}
+                <!-- Account Selection & Password Entry -->
+                <div class="p-7 sm:p-8">
+                  <div class="mb-4">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                      Choose Workspace Account
+                    </label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                      ${Object.values(ACCOUNTS)
+                        .map((acct) => {
+                          const isSelected = state.pendingAccountKey === acct.id;
+                          return `
+                          <button
+                            type="button"
+                            data-action="enter-account"
+                            data-account="${acct.id}"
+                            class="py-3 px-2.5 rounded-2xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-1 ${
+                              isSelected
+                                ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059] shadow-sm ring-2 ring-amber-200/60'
+                                : 'bg-[#FBF9F5] hover:bg-[#F9F3E6]/70 text-slate-700 border-[#E5DEC9] hover:border-[#C5A059]'
+                            }"
+                          >
+                            <span class="text-xs font-bold">${escapeHtml(acct.name)}</span>
+                            <span class="text-[10px] ${
+                              isSelected ? 'text-[#8B6B2E] font-semibold' : 'text-slate-400'
+                            }">
+                              ${acct.password ? 'Password' : 'Direct'}
+                            </span>
+                          </button>
+                        `;
+                        })
+                        .join('')}
+                    </div>
                   </div>
+
+                  ${
+                    pendingAcct
+                      ? `
+                    <form id="account-password-form" class="mt-5 pt-5 border-t border-[#EFE9DC] space-y-4 ${
+                      state.loginShake ? 'animate-shake' : ''
+                    }">
+                      <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                          <label class="text-xs font-bold text-slate-700">
+                            Password for <span class="text-[#8B6B2E]">${escapeHtml(pendingAcct.name)}</span>
+                          </label>
+                          <button
+                            type="button"
+                            data-action="cancel-account-password"
+                            class="text-[11px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer"
+                          >Clear</button>
+                        </div>
+                        <input
+                          type="password"
+                          id="account-password-input"
+                          value="${escapeHtml(state.loginPasswordInput)}"
+                          placeholder="Enter password..."
+                          class="w-full px-4 py-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                        />
+                        ${
+                          state.loginError
+                            ? `<p class="text-xs font-semibold text-rose-600 mt-1.5">${escapeHtml(state.loginError)}</p>`
+                            : ''
+                        }
+                      </div>
+
+                      <button
+                        type="submit"
+                        class="w-full py-3 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#C5A059] hover:bg-[#B38E47] text-white shadow-sm transition cursor-pointer"
+                      >
+                        Enter ${escapeHtml(pendingAcct.name)} Workspace &rarr;
+                      </button>
+                    </form>
+                  `
+                      : `
+                    <div class="mt-5 pt-4 border-t border-[#EFE9DC] text-center">
+                      <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Click <span class="font-semibold text-slate-700">Admin</span> to enter directly, or select
+                        <span class="font-semibold text-slate-700">Joey</span> / <span class="font-semibold text-slate-700">Kevin</span> to unlock with password.
+                      </p>
+                    </div>
+                  `
+                  }
                 </div>
               </div>
             </div>
@@ -1377,28 +1269,32 @@
         `;
       }
 
-      // =========================================================
-      // TOP NAVIGATION HEADER
-      // =========================================================
       function getAvailableTabs() {
-        const u = state.user;
+        if (!state.user) return [];
         const zh = isAdminZh();
         const unreadCount = getVisibleNotifications().filter((n) => !n.read).length;
-        const tabs = [{ id: 'overview', label: zh ? '總覽' : 'Overview' }];
 
-        if (u.canEditCases) {
-          tabs.push({ id: 'assign', label: 'Assignment' });
+        if (state.user.id === 'Joey') {
+          return [
+            { id: 'overview', label: 'Overview' },
+            { id: 'assign', label: 'Assignment' },
+            { id: 'summary', label: 'Summary' },
+            { id: 'finance', label: 'Finance' },
+            { id: 'updates', label: 'Updates', badge: unreadCount }
+          ];
         }
-        if (u.canSummary) {
-          tabs.push({ id: 'summary', label: zh ? '每月統計' : 'Summary' });
+        if (state.user.id === 'Kevin') {
+          return [
+            { id: 'overview', label: 'Overview' },
+            { id: 'summary', label: 'Summary' },
+            { id: 'finance', label: 'Finance' }
+          ];
         }
-        if (u.canFinance) {
-          tabs.push({ id: 'finance', label: 'Finance' });
-        }
-        if (u.canUpdates) {
-          tabs.push({ id: 'updates', label: zh ? '最新通知' : 'Updates', badge: unreadCount });
-        }
-        return tabs;
+        return [
+          { id: 'overview', label: zh ? '報告總覽' : 'Overview' },
+          { id: 'summary', label: zh ? '每月統計' : 'Summary' },
+          { id: 'updates', label: zh ? '最新通知' : 'Updates', badge: unreadCount }
+        ];
       }
 
       function renderNavbar(mobile) {
@@ -1406,22 +1302,29 @@
         const zh = isAdminZh();
 
         return `
-          <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E5DEC9]">
+          <header class="sticky top-0 z-30 bg-[#FBF9F5]/95 backdrop-blur-sm border-b border-[#E5DEC9]">
             <div class="max-w-[1440px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
               <div class="flex items-center gap-3 min-w-0">
-                ${renderBrandEmblem('w-10 h-10 shrink-0')}
+                ${renderBrandEmblem()}
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="font-serif-editorial text-lg md:text-xl font-bold text-slate-800 truncate">Report Hub</span>
+                    <span class="font-serif-editorial text-lg font-bold text-slate-800 tracking-tight truncate">
+                      Report Hub
+                    </span>
+                    <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059]/60">
+                      between Drone Space and Joey
+                    </span>
                   </div>
-                  <p class="text-[11px] text-[#8B6B2E] font-medium truncate">between Drone Space and Joey</p>
+                  <p class="sm:hidden text-[10px] text-[#8B6B2E] font-medium truncate">
+                    between Drone Space and Joey
+                  </p>
                 </div>
               </div>
 
               ${
                 !mobile
                   ? `
-                <nav class="flex items-center gap-1.5 bg-[#FBF9F5] p-1 rounded-xl border border-[#E5DEC9]">
+                <nav class="flex items-center gap-1 bg-white p-1 rounded-2xl border border-[#E5DEC9] shadow-sm">
                   ${tabs
                     .map(
                       (t) => `
@@ -1429,13 +1332,13 @@
                       type="button"
                       data-action="switch-tab"
                       data-tab="${t.id}"
-                      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                         state.activeTab === t.id
                           ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059] shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-[#FBF9F5]'
                       }"
                     >
-                      <span>${t.label}</span>
+                      <span>${escapeHtml(t.label)}</span>
                       ${
                         t.badge && t.badge > 0
                           ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">${t.badge}</span>`
@@ -1450,21 +1353,18 @@
                   : ''
               }
 
-              <div class="flex items-center gap-2.5 shrink-0">
-                <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059]/60">
-                  ${escapeHtml(state.user.name)}
-                </span>
-
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E5DEC9] shadow-sm">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span class="text-xs font-bold text-slate-800">${escapeHtml(state.user.name)}</span>
+                </div>
                 <button
                   type="button"
                   data-action="logout"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FBF9F5] hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-[#E5DEC9] hover:border-rose-200 transition cursor-pointer"
+                  title="${zh ? '切換帳戶' : 'Lock / Switch Account'}"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-[#E5DEC9] transition cursor-pointer shadow-sm"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
-                  <span>${zh ? '轉帳戶' : 'Switch AC'}</span>
+                  ${zh ? '切換帳戶' : 'Lock'}
                 </button>
               </div>
             </div>
@@ -1472,490 +1372,424 @@
         `;
       }
 
-      // =========================================================
-      // KPI SUMMARY STRIP: Urgent, Progress, Pending, Reviewing
-      // =========================================================
-      function renderKpiStrip() {
+      function renderOverviewView(mobile) {
         const zh = isAdminZh();
-        const urgentCount = state.cases.filter((c) => c.urgent && c.status !== 'Finished').length;
-        const progressCount = state.cases.filter((c) => c.status === 'Progress').length;
-        const pendingCount = state.cases.filter((c) => c.pending && c.status !== 'Finished').length;
-        const reviewingCount = state.cases.filter((c) => c.status === 'Reviewing').length;
+        const isJoey = Boolean(state.user && state.user.id === 'Joey');
+        const filtered = getFilteredCases();
+        const selectedCase =
+          state.cases.find((c) => c.id === state.selectedCaseId) || filtered[0] || null;
 
-        const cards = [
+        const urgentCount = state.cases.filter((c) => c.urgent && c.status !== 'Finished').length;
+        const pendingCount = state.cases.filter((c) => c.pending).length;
+        const inProgressCount = state.cases.filter((c) =>
+          ['Assigned', 'Progress'].includes(c.status)
+        ).length;
+        const subRevCount = state.cases.filter((c) =>
+          ['Submitted', 'Reviewing'].includes(c.status)
+        ).length;
+        const finishedCount = state.cases.filter((c) => c.status === 'Finished').length;
+
+        const kpiCards = [
           {
             key: 'URGENT',
             label: zh ? '緊急' : 'Urgent',
+            sub: zh ? '優先處理' : 'Priority queue',
             count: urgentCount,
-            accent: 'text-rose-700',
-            activeBg: 'bg-rose-50/90 border-rose-400 ring-2 ring-rose-200/70',
-            idleBg: 'bg-white border-[#E5DEC9] hover:border-rose-300'
+            dot: 'bg-rose-500',
+            activeBg: 'bg-rose-50/70 border-rose-400 ring-2 ring-rose-200/70'
           },
           {
-            key: 'Progress',
-            label: zh ? '做緊' : 'Progress',
-            count: progressCount,
-            accent: 'text-amber-800',
-            activeBg: 'bg-amber-50/90 border-amber-400 ring-2 ring-amber-200/70',
-            idleBg: 'bg-white border-[#E5DEC9] hover:border-amber-300'
-          },
-          {
-            key: 'Pending',
+            key: 'PENDING',
             label: zh ? 'Hold' : 'Pending',
+            sub: zh ? '暫緩跟進' : 'On hold flag',
             count: pendingCount,
-            accent: 'text-orange-800',
-            activeBg: 'bg-orange-50/90 border-orange-400 ring-2 ring-orange-200/70',
-            idleBg: 'bg-white border-[#E5DEC9] hover:border-orange-300'
+            dot: 'bg-orange-500',
+            activeBg: 'bg-orange-50/70 border-orange-400 ring-2 ring-orange-200/70'
           },
           {
-            key: 'Reviewing',
-            label: zh ? '改緊' : 'Reviewing',
-            count: reviewingCount,
-            accent: 'text-indigo-800',
-            activeBg: 'bg-indigo-50/90 border-indigo-400 ring-2 ring-indigo-200/70',
-            idleBg: 'bg-white border-[#E5DEC9] hover:border-indigo-300'
+            key: 'IN_PROGRESS',
+            label: zh ? '已指派 / 做緊' : 'Assigned & Progress',
+            sub: zh ? '製作中報告' : 'Active production',
+            count: inProgressCount,
+            dot: 'bg-amber-500',
+            activeBg: 'bg-amber-50/70 border-amber-400 ring-2 ring-amber-200/70'
+          },
+          {
+            key: 'SUBMITTED_REVIEW',
+            label: zh ? 'Upload咗 / 要改' : 'Submitted & Reviewing',
+            sub: zh ? '等待覆核 / 修改' : 'Awaiting check / fix',
+            count: subRevCount,
+            dot: 'bg-sky-500',
+            activeBg: 'bg-sky-50/70 border-sky-400 ring-2 ring-sky-200/70'
+          },
+          {
+            key: 'FINISHED',
+            label: zh ? '改好 / 完成' : 'Finished',
+            sub: zh ? '已完成歸檔' : 'Completed archive',
+            count: finishedCount,
+            dot: 'bg-emerald-500',
+            activeBg: 'bg-emerald-50/70 border-emerald-400 ring-2 ring-emerald-200/70'
           }
         ];
 
         return `
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-            ${cards
-              .map((card) => {
-                const isActive = state.kpiFilter === card.key;
-                return `
-                <button
-                  type="button"
-                  data-action="toggle-kpi"
-                  data-kpi="${card.key}"
-                  class="text-left p-4 rounded-2xl border transition cursor-pointer ${
-                    isActive ? card.activeBg : card.idleBg
-                  }"
-                >
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">${card.label}</span>
-                    ${
-                      isActive
-                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">${
-                            zh ? '篩選中' : 'Filtered'
-                          }</span>`
-                        : `<span class="text-[11px] text-slate-400">${zh ? '篩選' : 'Filter'}</span>`
-                    }
-                  </div>
-                  <div class="mt-2 flex items-baseline justify-between">
-                    <span class="text-2xl md:text-3xl font-bold ${card.accent}">${card.count}</span>
-                    <span class="text-[11px] text-slate-400">${zh ? '單' : card.count === 1 ? 'case' : 'cases'}</span>
-                  </div>
-                </button>
-              `;
-              })
-              .join('')}
-          </div>
-        `;
-      }
+          <div class="space-y-6 animate-fade-in">
+            <!-- Top Editorial Banner & Quick Action -->
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8B6B2E]">
+                  ${zh ? '工作台總覽 · DRONE SPACE × JOEY' : 'WORKSPACE OVERVIEW · DRONE SPACE × JOEY'}
+                </span>
+                <h1 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-slate-800 mt-1">
+                  ${zh ? '報告進度及協作中心' : 'Report Tracking & Collaboration'}
+                </h1>
+              </div>
 
-      // =========================================================
-      // OVERVIEW + FULL-LENGTH RIGHT CASE DETAILS PANEL
-      // =========================================================
-      function renderOverviewView(mobile) {
-        const zh = isAdminZh();
-        const filteredCases = getFilteredCases();
-        const finishedTotalCount = state.cases.filter((c) => c.status === 'Finished').length;
-        const selectedCase =
-          state.cases.find((c) => c.id === state.selectedCaseId) ||
-          (filteredCases.length > 0 ? filteredCases[0] : null);
+              ${
+                isJoey
+                  ? `<button
+                      type="button"
+                      data-action="switch-tab"
+                      data-tab="assign"
+                      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#C5A059] hover:bg-[#B38E47] text-white shadow-sm transition cursor-pointer"
+                    >
+                      <span class="text-sm leading-none">+</span>
+                      <span>New Assignment</span>
+                    </button>`
+                  : ''
+              }
+            </div>
 
-        const hasActiveFilters =
-          state.kpiFilter !== null ||
-          state.districtFilter !== 'ALL' ||
-          state.statusFilter !== 'ALL' ||
-          state.hideFinished ||
-          state.searchQuery.trim() !== '';
+            <!-- KPI Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+              ${kpiCards
+                .map((k) => {
+                  const active = state.kpiFilter === k.key;
+                  return `
+                  <button
+                    type="button"
+                    data-action="toggle-kpi"
+                    data-kpi="${k.key}"
+                    class="p-4 rounded-2xl border text-left transition cursor-pointer ${
+                      active
+                        ? `${k.activeBg} shadow-sm`
+                        : 'bg-white border-[#E5DEC9] hover:border-[#C5A059]/80 hover:bg-[#FBF9F5] shadow-sm'
+                    }"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${escapeHtml(
+                        k.label
+                      )}</span>
+                      <span class="w-2 h-2 rounded-full ${k.dot}"></span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-bold mt-2 text-slate-800">${k.count}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(k.sub)}</div>
+                  </button>
+                `;
+                })
+                .join('')}
+            </div>
 
-        return `
-          <div class="animate-fade-in">
-            ${renderKpiStrip()}
-
+            <!-- Main Split Workspace -->
             <div class="grid grid-cols-1 ${
-              !mobile && state.showDetailsPanel ? 'lg:grid-cols-12' : 'lg:grid-cols-1'
-            } gap-5 items-stretch">
+              !mobile && state.showDetailsPanel && selectedCase ? 'lg:grid-cols-12' : ''
+            } gap-6 items-start">
               
-              <!-- LEFT OVERVIEW PANEL -->
+              <!-- Left Column: Report Overview List -->
               <div class="${
-                !mobile && state.showDetailsPanel ? 'lg:col-span-6 xl:col-span-6' : 'col-span-1'
-              } bg-white border border-[#E5DEC9] rounded-2xl shadow-xs flex flex-col overflow-hidden">
+                !mobile && state.showDetailsPanel && selectedCase ? 'lg:col-span-7' : 'col-span-1'
+              } bg-white border border-[#E5DEC9] rounded-2xl shadow-sm overflow-hidden">
                 
                 <!-- Overview Header -->
-                <div class="px-5 py-4 border-b border-[#EFE9DC] bg-[#FBF9F5]/70 flex flex-wrap items-center justify-between gap-2.5">
-                  <div class="flex items-center gap-2">
+                <div class="px-6 py-4 border-b border-[#EFE9DC] bg-[#FBF9F5]/80 flex flex-wrap items-center justify-between gap-3">
+                  <div>
                     <h2 class="font-serif-editorial text-xl font-bold text-slate-800">
                       ${zh ? '報告總覽' : 'Report Overview'}
                     </h2>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F9F3E6] text-[#8B6B2E] border border-[#E5DEC9]">
-                      ${filteredCases.length}
-                    </span>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                      ${
+                        zh
+                          ? `顯示 ${filtered.length} / ${state.cases.length} 份報告 · 緊急優先，已完成置底`
+                          : `Showing ${filtered.length} of ${state.cases.length} reports · Urgent first, Finished at bottom`
+                      }
+                    </p>
                   </div>
 
                   <div class="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
                       data-action="toggle-hide-finished"
-                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                        state.hideFinished && state.statusFilter !== 'Finished'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                          : 'bg-white text-slate-700 border-[#E5DEC9] hover:border-[#C5A059]'
+                      class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        state.hideFinished
+                          ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
+                          : 'bg-white text-slate-700 border-[#E5DEC9] hover:bg-[#FBF9F5]'
                       }"
                     >
-                      <span>${
-                        state.hideFinished && state.statusFilter !== 'Finished'
-                          ? zh
-                            ? `顯示改好 / 完成 (${finishedTotalCount})`
-                            : `Show Finished (${finishedTotalCount})`
-                          : zh
-                          ? `隱藏改好 / 完成 (${finishedTotalCount})`
-                          : `Hide Finished (${finishedTotalCount})`
-                      }</span>
+                      ${
+                        zh
+                          ? state.hideFinished
+                            ? `顯示已完成 (${finishedCount})`
+                            : `隱藏已完成 (${finishedCount})`
+                          : state.hideFinished
+                          ? `Show Finished (${finishedCount})`
+                          : `Hide Finished (${finishedCount})`
+                      }
                     </button>
 
                     ${
-                      !mobile
-                        ? `
-                      <button
-                        type="button"
-                        data-action="toggle-details-panel"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                          state.showDetailsPanel
-                            ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
-                            : 'bg-white text-slate-700 border-[#E5DEC9] hover:border-[#C5A059]'
-                        }"
-                      >
-                        <span>${
-                          state.showDetailsPanel
-                            ? zh
-                              ? '隱藏詳情'
-                              : 'Hide Case Details'
-                            : zh
-                            ? '查看詳情'
-                            : 'View Case Details'
-                        }</span>
-                      </button>
-                    `
+                      !mobile && selectedCase
+                        ? `<button
+                            type="button"
+                            data-action="toggle-details-panel"
+                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-[#E5DEC9] hover:bg-[#FBF9F5] cursor-pointer"
+                          >${
+                            state.showDetailsPanel
+                              ? zh
+                                ? '隱藏詳情'
+                                : 'Hide Details'
+                              : zh
+                              ? '顯示詳情'
+                              : 'Show Details'
+                          }</button>`
                         : ''
                     }
                   </div>
                 </div>
 
-                <!-- Search & Filters -->
-                <div class="p-4 border-b border-[#EFE9DC] space-y-3 bg-white">
-                  <div class="flex flex-wrap items-center gap-2.5">
-                    <div class="relative flex-1 min-w-[180px]">
-                      <input
-                        type="text"
-                        id="overview-search-input"
-                        value="${escapeHtml(state.searchQuery)}"
-                        placeholder="${zh ? '搜尋編號、負責人、類型或備註...' : 'Search case no., PIC, type, or remark...'}"
-                        class="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
-                      />
-                      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                      </svg>
-                    </div>
-
-                    <div class="flex items-center gap-1 bg-[#FBF9F5] p-1 rounded-xl border border-[#E5DEC9]">
-                      ${['ALL', ...DISTRICTS]
-                        .map(
-                          (d) => `
-                        <button
-                          type="button"
-                          data-action="filter-district"
-                          data-district="${d}"
-                          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                            state.districtFilter === d
-                              ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059]'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }"
-                        >${
-                          d === 'ALL'
-                            ? zh
-                              ? '全部區'
-                              : 'All Dist.'
-                            : zh
-                            ? `${d} 區`
-                            : `Dist. ${d}`
-                        }</button>
-                      `
-                        )
-                        .join('')}
-                    </div>
-
-                    ${
-                      hasActiveFilters
-                        ? `<button
-                            type="button"
-                            data-action="reset-filters"
-                            class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
-                          >${zh ? '重設' : 'Reset'}</button>`
-                        : ''
-                    }
+                <!-- Search & Filter Bar -->
+                <div class="px-6 py-3.5 border-b border-[#EFE9DC] bg-white space-y-3">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      id="overview-search-input"
+                      value="${escapeHtml(state.searchQuery)}"
+                      placeholder="${
+                        zh ? '搜尋檔案編號、區域、負責人或報告類型...' : 'Search Case No., District, PIC, or Type...'
+                      }"
+                      class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                    />
+                    <button
+                      type="button"
+                      data-action="reset-filters"
+                      class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#FBF9F5] hover:bg-[#F9F3E6] text-slate-600 hover:text-[#8B6B2E] border border-[#E5DEC9] cursor-pointer"
+                    >${zh ? '重設' : 'Reset'}</button>
                   </div>
 
-                  <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                    ${['ALL', ...STATUS_LIST, 'Pending']
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${['ALL', ...DISTRICTS]
+                      .map(
+                        (d) => `
+                      <button
+                        type="button"
+                        data-action="filter-district"
+                        data-district="${d}"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          state.districtFilter === d
+                            ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
+                            : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'
+                        }"
+                      >${d === 'ALL' ? (zh ? '全部區域' : 'All Districts') : zh ? `${d} 區` : `Dist. ${d}`}</button>
+                    `
+                      )
+                      .join('')}
+                    <span class="mx-1 text-slate-300">|</span>
+                    ${['ALL', 'Assigned', 'Progress', 'Pending', 'Submitted', 'Reviewing', 'Finished']
                       .map(
                         (st) => `
                       <button
                         type="button"
                         data-action="filter-status"
                         data-status="${st}"
-                        class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border transition cursor-pointer ${
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                           state.statusFilter === st
-                            ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
-                            : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9] hover:bg-white'
+                            ? 'bg-slate-800 text-white border-slate-800'
+                            : 'bg-white text-slate-600 border-[#E5DEC9] hover:bg-[#FBF9F5]'
                         }"
-                      >${st === 'ALL' ? (zh ? '全部狀態' : 'All Status') : getStatusLabel(st)}</button>
+                      >${st === 'ALL' ? (zh ? '全部狀態' : 'All Status') : escapeHtml(getStatusLabel(st))}</button>
                     `
                       )
                       .join('')}
                   </div>
                 </div>
 
-                <!-- Case List -->
+                <!-- Table (Desktop) / Cards (Mobile) -->
                 ${
-                  filteredCases.length === 0
-                    ? `
-                  <div class="p-12 text-center text-slate-500">
-                    <p class="font-semibold text-sm text-slate-700">${
-                      zh ? '搵唔到符合條件嘅報告' : 'No matching reports found'
-                    }</p>
-                    <p class="text-xs mt-1">${
-                      zh ? '請更改搜尋關鍵字或重設篩選條件。' : 'Adjust your search or active filter selection.'
-                    }</p>
-                  </div>
-                `
+                  filtered.length === 0
+                    ? `<div class="p-12 text-center text-xs text-slate-500">
+                        ${zh ? '沒有符合篩選條件的報告。' : 'No reports match the current filters.'}
+                      </div>`
                     : mobile
-                    ? renderMobileCaseList(filteredCases)
-                    : renderDesktopCaseTable(filteredCases, selectedCase)
+                    ? `
+                      <div class="divide-y divide-[#F3EDE2]">
+                        ${filtered
+                          .map((c) => {
+                            const countdown = getDeadlineCountdown(c.internalDeadline);
+                            const isFin = c.status === 'Finished';
+                            return `
+                            <div
+                              data-action="select-case"
+                              data-id="${c.id}"
+                              class="p-4 transition cursor-pointer ${
+                                isFin ? 'opacity-60 bg-slate-50/70' : 'hover:bg-[#FBF9F5]'
+                              }"
+                            >
+                              <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                  <span class="text-sm font-bold text-slate-800">${escapeHtml(c.caseNo)}</span>
+                                  ${
+                                    c.urgent
+                                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300">${
+                                          zh ? '緊急' : 'Urgent'
+                                        }</span>`
+                                      : ''
+                                  }
+                                  ${
+                                    c.pending
+                                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-300">${
+                                          zh ? 'Hold' : 'Pending'
+                                        }</span>`
+                                      : ''
+                                  }
+                                </div>
+                                ${renderStatusBadge(c.status)}
+                              </div>
+
+                              <div class="mt-2 flex items-center justify-between text-xs text-slate-600">
+                                <span>${zh ? `${c.district} 區` : `Dist. ${c.district}`} · ${(c.types || []).join(
+                                  ', '
+                                )}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] border ${
+                                  countdown.badgeClass
+                                }">${escapeHtml(countdown.text)}</span>
+                              </div>
+                            </div>
+                          `;
+                          })
+                          .join('')}
+                      </div>
+                    `
+                    : `
+                      <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr class="border-b border-[#EFE9DC] bg-[#FBF9F5] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                              <th class="py-3.5 px-5">${zh ? '檔案編號' : 'Case No.'}</th>
+                              <th class="py-3.5 px-3">${zh ? '區域' : 'District'}</th>
+                              <th class="py-3.5 px-3">${zh ? '報告類型' : 'Report Type'}</th>
+                              <th class="py-3.5 px-3 text-center">${zh ? '狀態' : 'Status'}</th>
+                              <th class="py-3.5 px-5 text-right">${zh ? '內部期限' : 'Internal Timeline'}</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-[#F3EDE2]">
+                            ${filtered
+                              .map((c) => {
+                                const isSelected = selectedCase && selectedCase.id === c.id;
+                                const isFin = c.status === 'Finished';
+                                const countdown = getDeadlineCountdown(c.internalDeadline);
+                                return `
+                                <tr
+                                  data-action="select-case"
+                                  data-id="${c.id}"
+                                  class="transition cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-[#F9F3E6]/95 border-l-4 border-l-[#C5A059]'
+                                      : isFin
+                                      ? 'opacity-60 bg-slate-50/60 hover:opacity-80'
+                                      : 'hover:bg-[#FBF9F5]'
+                                  }"
+                                >
+                                  <td class="py-3.5 px-5">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                      <span class="font-bold text-slate-800">${escapeHtml(c.caseNo)}</span>
+                                      ${
+                                        c.urgent
+                                          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300">${
+                                              zh ? '緊急' : 'Urgent'
+                                            }</span>`
+                                          : ''
+                                      }
+                                      ${
+                                        c.pending
+                                          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-300">${
+                                              zh ? 'Hold' : 'Pending'
+                                            }</span>`
+                                          : ''
+                                      }
+                                    </div>
+                                  </td>
+                                  <td class="py-3.5 px-3 font-semibold text-slate-700">
+                                    ${zh ? `${escapeHtml(c.district)} 區` : `Dist. ${escapeHtml(c.district)}`}
+                                  </td>
+                                  <td class="py-3.5 px-3">
+                                    <div class="flex items-center gap-1 flex-wrap">
+                                      ${(c.types || [])
+                                        .map(
+                                          (t) =>
+                                            `<span class="px-2 py-0.5 rounded bg-white text-slate-700 border border-[#E5DEC9] text-[11px] font-semibold">${escapeHtml(
+                                              t
+                                            )}</span>`
+                                        )
+                                        .join('')}
+                                    </div>
+                                  </td>
+                                  <td class="py-3.5 px-3 text-center">
+                                    ${renderStatusBadge(c.status)}
+                                  </td>
+                                  <td class="py-3.5 px-5 text-right">
+                                    <div class="font-semibold text-slate-700">${escapeHtml(
+                                      c.internalDeadline || '-'
+                                    )}</div>
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] border ${
+                                      countdown.badgeClass
+                                    }">${escapeHtml(countdown.text)}</span>
+                                  </td>
+                                </tr>
+                              `;
+                              })
+                              .join('')}
+                          </tbody>
+                        </table>
+                      </div>
+                    `
                 }
               </div>
 
-              <!-- RIGHT FULL-LENGTH CASE DETAILS PANEL (Desktop) -->
+              <!-- Right Column: Case Details (Desktop) -->
               ${
-                !mobile && state.showDetailsPanel
-                  ? `
-                <div class="lg:col-span-6 xl:col-span-6 flex flex-col">
-                  ${
-                    selectedCase
-                      ? renderCaseDetailsFullPanel(selectedCase, false)
-                      : `<div class="bg-white border border-[#E5DEC9] rounded-2xl p-12 text-center text-slate-500 h-full flex items-center justify-center">
-                          ${zh ? '請喺左邊揀選一單報告查看詳情。' : 'Select a case from the overview to inspect details.'}
-                        </div>`
-                  }
-                </div>
-              `
+                !mobile && state.showDetailsPanel && selectedCase
+                  ? `<div class="lg:col-span-5">${renderCaseDetailsFullPanel(selectedCase, false)}</div>`
                   : ''
               }
             </div>
 
-            <!-- Mobile Bottom Sheet Modal -->
+            <!-- Mobile Bottom Sheet for Case Details -->
             ${
               mobile && state.mobileSheetOpen && selectedCase
                 ? `
-              <div class="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-sm flex items-end justify-center">
-                <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto rounded-t-3xl bg-white border-t border-[#E5DEC9] shadow-2xl">
-                  ${renderCaseDetailsFullPanel(selectedCase, true)}
+                <div class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm flex items-end">
+                  <div class="w-full max-h-[88vh] overflow-y-auto bg-white rounded-t-3xl shadow-xl animate-fade-in">
+                    ${renderCaseDetailsFullPanel(selectedCase, true)}
+                  </div>
                 </div>
-              </div>
-            `
+              `
                 : ''
             }
           </div>
         `;
       }
 
-      function renderDesktopCaseTable(cases, selectedCase) {
-        const zh = isAdminZh();
-        return `
-          <div class="overflow-x-auto flex-1">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-[#EFE9DC] bg-[#FBF9F5] text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th class="py-3 px-4">${zh ? '個案編號' : 'Case No.'}</th>
-                  <th class="py-3 px-3">${zh ? '地區' : 'District'}</th>
-                  <th class="py-3 px-3">${zh ? '報告類型' : 'Report Type'}</th>
-                  <th class="py-3 px-3 text-center">${zh ? '狀態' : 'Status'}</th>
-                  <th class="py-3 px-4 text-right">${zh ? '內部期限' : 'Internal Timeline'}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#F3EDE2] text-xs">
-                ${cases
-                  .map((c) => {
-                    const isSelected = state.showDetailsPanel && selectedCase && selectedCase.id === c.id;
-                    const isFinished = c.status === 'Finished';
-                    const countdown = getDeadlineCountdown(c.internalDeadline);
-                    return `
-                    <tr
-                      data-action="select-case"
-                      data-id="${c.id}"
-                      class="transition cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#F9F3E6]/85 border-l-4 border-l-[#C5A059]'
-                          : isFinished
-                          ? 'bg-slate-50/70 opacity-60 hover:opacity-90'
-                          : 'hover:bg-[#FBF9F5]'
-                      }"
-                    >
-                      <td class="py-3.5 px-4 align-middle">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="font-bold ${
-                            isFinished ? 'text-slate-500' : 'text-slate-800'
-                          } text-xs">${escapeHtml(c.caseNo)}</span>
-                          ${
-                            c.urgent && !isFinished
-                              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-300">${
-                                  zh ? '緊急' : 'Urgent'
-                                }</span>`
-                              : ''
-                          }
-                          ${
-                            c.pending && !isFinished
-                              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-orange-50 text-orange-800 border border-orange-300">${
-                                  zh ? 'Hold' : 'Pending'
-                                }</span>`
-                              : ''
-                          }
-                        </div>
-                      </td>
-
-                      <td class="py-3.5 px-3 align-middle">
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F4EFE6] text-slate-700 border border-[#E5DEC9]">
-                          ${zh ? `${escapeHtml(c.district)} 區` : `Dist. ${escapeHtml(c.district)}`}
-                        </span>
-                      </td>
-
-                      <td class="py-3.5 px-3 align-middle">
-                        <div class="flex items-center gap-1 flex-wrap">
-                          ${c.types
-                            .map(
-                              (t) =>
-                                `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white text-slate-600 border border-slate-200">${escapeHtml(
-                                  t
-                                )}</span>`
-                            )
-                            .join('')}
-                        </div>
-                      </td>
-
-                      <td class="py-3.5 px-3 align-middle text-center">
-                        <div class="flex items-center justify-center">
-                          ${renderStatusBadge(c.status)}
-                        </div>
-                      </td>
-
-                      <td class="py-3.5 px-4 align-middle text-right">
-                        ${
-                          isFinished
-                            ? `<span class="inline-block px-2.5 py-1 rounded-full text-[11px] bg-slate-100 text-slate-500 border border-slate-200">${
-                                zh ? '已完成' : 'Completed'
-                              }</span>`
-                            : `<span class="inline-block px-2.5 py-1 rounded-full text-[11px] border ${countdown.badgeClass}">
-                                ${escapeHtml(countdown.text)}
-                              </span>`
-                        }
-                      </td>
-                    </tr>
-                  `;
-                  })
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-      }
-
-      function renderMobileCaseList(cases) {
-        const zh = isAdminZh();
-        return `
-          <div class="p-3.5 space-y-3">
-            ${cases
-              .map((c) => {
-                const isFinished = c.status === 'Finished';
-                const countdown = getDeadlineCountdown(c.internalDeadline);
-                return `
-                <div
-                  data-action="select-case"
-                  data-id="${c.id}"
-                  class="p-4 rounded-2xl border transition cursor-pointer ${
-                    isFinished
-                      ? 'bg-slate-50/80 border-slate-200 opacity-60'
-                      : 'bg-[#FBF9F5] border-[#E5DEC9] hover:border-[#C5A059]'
-                  }"
-                >
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="font-bold text-sm text-slate-800">${escapeHtml(c.caseNo)}</span>
-                        ${
-                          c.urgent && !isFinished
-                            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-300">${
-                                zh ? '緊急' : 'Urgent'
-                              }</span>`
-                            : ''
-                        }
-                        ${
-                          c.pending && !isFinished
-                            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-orange-50 text-orange-800 border border-orange-300">${
-                                zh ? 'Hold' : 'Pending'
-                              }</span>`
-                            : ''
-                        }
-                      </div>
-                      <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                        <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-white text-slate-700 border border-[#E5DEC9]">
-                          ${zh ? `${escapeHtml(c.district)} 區` : `District ${escapeHtml(c.district)}`}
-                        </span>
-                        ${c.types
-                          .map(
-                            (t) =>
-                              `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white text-slate-600 border border-slate-200">${escapeHtml(
-                                t
-                              )}</span>`
-                          )
-                          .join('')}
-                      </div>
-                    </div>
-
-                    <div class="flex flex-col items-end gap-1.5">
-                      ${renderStatusBadge(c.status)}
-                      ${
-                        isFinished
-                          ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-500 border border-slate-200">${
-                              zh ? '已完成' : 'Completed'
-                            }</span>`
-                          : `<span class="px-2 py-0.5 rounded-full text-[10px] border ${countdown.badgeClass}">
-                              ${escapeHtml(countdown.text)}
-                            </span>`
-                      }
-                    </div>
-                  </div>
-                </div>
-              `;
-              })
-              .join('')}
-          </div>
-        `;
-      }
-
-      // =========================================================
-      // FULL-LENGTH RIGHT CASE DETAILS PANEL
-      // =========================================================
-      function renderCaseDetailsFullPanel(item, isMobileSheet) {
+      function renderCaseDetailsFullPanel(item, isMobileSheet = false) {
         const isJoey = Boolean(state.user && state.user.id === 'Joey');
         const isAdmin = Boolean(state.user && state.user.id === 'Admin');
         const zh = isAdminZh();
         const canAddRemark = isJoey || isAdmin;
         const canTogglePending = isJoey || isAdmin;
         const countdown = getDeadlineCountdown(item.internalDeadline);
-        const currentIdx = STATUS_LIST.indexOf(item.status);
+        const timelineStages =
+          item.status === 'Reviewing' || item.status === 'Finished'
+            ? STATUS_LIST
+            : BASE_TIMELINE_STAGES;
+        const currentIdx = timelineStages.indexOf(item.status);
         const isSubmitted = item.status === 'Submitted';
         const pic = item.personInCharge || getDefaultPersonForDistrict(item.district);
 
@@ -2101,12 +1935,12 @@
                         isJoey
                           ? 'Click a stage node to update workflow status.'
                           : isAdmin
-                          ? '可隨時標記「Hold」，或將「Upload咗」轉為「改緊」。'
+                          ? '可隨時標記「Hold」，或按「要改」通知 Joey 跟進。'
                           : 'View-only workflow status timeline.'
                       }
                     </p>
                   </div>
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
                     ${
                       canTogglePending
                         ? `<button
@@ -2124,13 +1958,31 @@
                           </button>`
                         : ''
                     }
+                    ${
+                      isAdmin && (item.status === 'Submitted' || item.status === 'Reviewing')
+                        ? `<button
+                            type="button"
+                            data-action="open-mistake-composer"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                              item.status === 'Reviewing' || state.mistakeComposerOpen
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                : 'bg-white text-indigo-800 border-indigo-300 hover:bg-indigo-50'
+                            }"
+                          >
+                            <span>${item.status === 'Reviewing' ? '✓' : '!'}</span>
+                            <span>要改</span>
+                          </button>`
+                        : ''
+                    }
                     ${renderStatusBadge(item.status)}
                   </div>
                 </div>
 
                 <div class="overflow-x-auto pb-1">
-                  <div class="min-w-[400px] grid grid-cols-5 gap-1 relative pt-2">
-                    ${STATUS_LIST.map((stage, idx) => {
+                  <div class="${
+                    timelineStages.length === 3 ? 'min-w-[280px] grid grid-cols-3' : 'min-w-[400px] grid grid-cols-5'
+                  } gap-1 relative pt-2">
+                    ${timelineStages.map((stage, idx) => {
                       const isActive = item.status === stage;
                       const isCompleted = idx < currentIdx;
                       const styleCfg = STATUS_STYLES[stage];
@@ -2152,7 +2004,7 @@
                       return `
                         <div class="flex flex-col items-center text-center relative">
                           ${
-                            idx < STATUS_LIST.length - 1
+                            idx < timelineStages.length - 1
                               ? `<div class="hidden sm:block absolute top-4 left-1/2 w-full h-0.5 ${
                                   idx < currentIdx ? 'bg-[#C5A059]' : 'bg-[#E5DEC9]'
                                 }"></div>`
@@ -2181,9 +2033,9 @@
                   </div>
                 </div>
 
-                <!-- Post-Submission Quality Gate (Submitted Stage: Joey & Admin) -->
+                <!-- Post-Submission Quality Gate (Submitted / Reviewing Stage: Joey & Admin) -->
                 ${
-                  isSubmitted && (isJoey || isAdmin)
+                  (isSubmitted || (isAdmin && item.status === 'Reviewing')) && (isJoey || isAdmin)
                     ? `
                   <div class="mt-4 pt-4 border-t border-[#E5DEC9] bg-white p-4 rounded-xl border space-y-3">
                     <div>
@@ -2193,29 +2045,29 @@
                       <p class="text-[11px] text-slate-500 mt-0.5">
                         ${
                           isAdmin
-                            ? '如發現報告有錯漏，請勾選「有錯漏 → 轉為改緊」並填寫修改備註通知 Joey。'
+                            ? '如發現報告有錯漏，請按「要改」並填寫修改備註，系統會即時通知 Joey。'
                             : 'After reading the submitted report, choose whether mistakes need fixing or mark as finished.'
                         }
                       </p>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        data-action="open-mistake-composer"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 transition cursor-pointer"
-                      >
-                        <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
-                          state.mistakeComposerOpen
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-white border-indigo-400 text-transparent'
-                        }">✓</span>
-                        <span>${zh ? '有錯漏 → 轉為「改緊」' : 'Mistakes Found → Send to Reviewing'}</span>
-                      </button>
+                    ${
+                      isJoey && isSubmitted
+                        ? `
+                      <div class="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          data-action="open-mistake-composer"
+                          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 transition cursor-pointer"
+                        >
+                          <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
+                            state.mistakeComposerOpen
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-white border-indigo-400 text-transparent'
+                          }">✓</span>
+                          <span>Mistakes Found → Send to Reviewing</span>
+                        </button>
 
-                      ${
-                        isJoey
-                          ? `
                         <button
                           type="button"
                           data-action="approve-submitted-finished"
@@ -2224,17 +2076,17 @@
                         >
                           All OK → Mark as Finished
                         </button>
-                      `
-                          : ''
-                      }
-                    </div>
+                      </div>
+                    `
+                        : ''
+                    }
 
                     ${
                       state.mistakeComposerOpen
                         ? `
-                      <div class="pt-3 border-t border-[#EFE9DC] space-y-2.5 animate-fade-in">
+                      <div class="${isJoey ? 'pt-3 border-t border-[#EFE9DC]' : ''} space-y-2.5 animate-fade-in">
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-800">
-                          ${zh ? '需要修改內容（必填）' : 'Mistake Description (Required)'} <span class="text-rose-600">*</span>
+                          ${zh ? '要改內容（必填）' : 'Mistake Description (Required)'} <span class="text-rose-600">*</span>
                         </label>
                         ${
                           state.mistakeNoteError
@@ -2248,7 +2100,7 @@
                           rows="2"
                           placeholder="${
                             zh
-                              ? '請輸入需要修改嘅地方，系統會通知 Joey 跟進...'
+                              ? '請輸入要改嘅地方，按確認後會轉為「要改」並通知 Joey...'
                               : 'Describe the mistakes found so Joey can correct them in Reviewing...'
                           }"
                           class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-indigo-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus:bg-white"
@@ -2267,7 +2119,7 @@
                             data-id="${item.id}"
                             class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
                           >
-                            ${zh ? '確認並轉為「改緊」' : 'Confirm & Send to Reviewing'}
+                            ${zh ? '確認並發送「要改」通知 Joey' : 'Confirm & Send to Reviewing'}
                           </button>
                         </div>
                       </div>
@@ -3495,6 +3347,28 @@
             enterAccount(btn.getAttribute('data-account'));
           });
         });
+
+        document.querySelectorAll('[data-action="cancel-account-password"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.pendingAccountKey = null;
+            state.loginPasswordInput = '';
+            state.loginError = '';
+            state.loginShake = false;
+            render();
+          });
+        });
+
+        const pwForm = document.getElementById('account-password-form');
+        if (pwForm) {
+          const pwInput = document.getElementById('account-password-input');
+          if (pwInput) {
+            pwInput.addEventListener('input', (e) => {
+              state.loginPasswordInput = e.target.value;
+              if (state.loginError) state.loginError = '';
+            });
+          }
+          pwForm.addEventListener('submit', handlePasswordLoginSubmit);
+        }
 
         document.querySelectorAll('[data-action="logout"]').forEach((btn) => {
           btn.addEventListener('click', handleLogout);
