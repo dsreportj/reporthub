@@ -11,11 +11,12 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBDmf5m4rYZ3X3-Aq-4BRY2PsxAU4Z8ak4",
       authDomain: "dsreport-j.firebaseapp.com",
+      databaseURL: "https://dsreport-j-default-rtdb.asia-southeast1.firebasedatabase.app",
       projectId: "dsreport-j",
       storageBucket: "dsreport-j.firebasestorage.app",
       messagingSenderId: "826459001867",
@@ -25,7 +26,8 @@
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'dsreport-j';
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    const db = getDatabase(app);
+    const statePath = `artifacts/${appId}/public/data/workspace_state/main`;
 
     window.ReportHubFirebase = {
       auth,
@@ -36,13 +38,16 @@
       suppressNextRemotePush: false,
       init: async function () {
         try {
+          if (typeof window.__reportHubSetSyncStatus === 'function') {
+            window.__reportHubSetSyncStatus('syncing');
+          }
           const cred = await signInAnonymously(auth);
           this.user = cred.user;
           this.ready = true;
-          const docRef = doc(db, 'artifacts', this.appId, 'public', 'data', 'workspace_state', 'main');
+          const dbRef = ref(db, statePath);
 
-          onSnapshot(
-            docRef,
+          onValue(
+            dbRef,
             (snap) => {
               if (!snap.exists()) {
                 if (typeof window.__reportHubPushCurrentState === 'function') {
@@ -50,7 +55,7 @@
                 }
                 return;
               }
-              const remote = snap.data() || {};
+              const remote = snap.val() || {};
               if (this.suppressNextRemotePush) {
                 this.suppressNextRemotePush = false;
                 return;
@@ -82,8 +87,8 @@
             window.__reportHubSetSyncStatus('syncing');
           }
           this.suppressNextRemotePush = true;
-          const docRef = doc(db, 'artifacts', this.appId, 'public', 'data', 'workspace_state', 'main');
-          await setDoc(docRef, {
+          const dbRef = ref(db, statePath);
+          await set(dbRef, {
             casesJson: JSON.stringify(payload.cases || []),
             notificationsJson: JSON.stringify(payload.notifications || []),
             updatedAt: new Date().toISOString()
@@ -99,6 +104,8 @@
         }
       }
     };
+
+    window.dispatchEvent(new Event('reporthub-firebase-ready'));
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3995,11 +4002,17 @@
         }
       });
 
+      function startFirebaseSync() {
+        if (window.ReportHubFirebase && typeof window.ReportHubFirebase.init === 'function') {
+          window.ReportHubFirebase.init();
+        }
+      }
+
+      window.addEventListener('reporthub-firebase-ready', startFirebaseSync);
+
       loadState();
       render();
-      if (window.ReportHubFirebase && typeof window.ReportHubFirebase.init === 'function') {
-        window.ReportHubFirebase.init();
-      }
+      startFirebaseSync();
     })();
   </script>
 </body>
