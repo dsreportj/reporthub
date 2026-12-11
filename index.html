@@ -8,6 +8,98 @@
   <title>Report Hub — between Drone Space and Joey</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBDmf5m4rYZ3X3-Aq-4BRY2PsxAU4Z8ak4",
+      authDomain: "dsreport-j.firebaseapp.com",
+      projectId: "dsreport-j",
+      storageBucket: "dsreport-j.firebasestorage.app",
+      messagingSenderId: "826459001867",
+      appId: "1:826459001867:web:9a08b7535cd2a99123230e"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'dsreport-j';
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    window.ReportHubFirebase = {
+      auth,
+      db,
+      appId,
+      ready: false,
+      user: null,
+      suppressNextRemotePush: false,
+      init: async function () {
+        try {
+          const cred = await signInAnonymously(auth);
+          this.user = cred.user;
+          this.ready = true;
+          const docRef = doc(db, 'artifacts', this.appId, 'public', 'data', 'workspace_state', 'main');
+
+          onSnapshot(
+            docRef,
+            (snap) => {
+              if (!snap.exists()) {
+                if (typeof window.__reportHubPushCurrentState === 'function') {
+                  window.__reportHubPushCurrentState();
+                }
+                return;
+              }
+              const remote = snap.data() || {};
+              if (this.suppressNextRemotePush) {
+                this.suppressNextRemotePush = false;
+                return;
+              }
+              if (typeof window.__reportHubApplyRemoteState === 'function') {
+                window.__reportHubApplyRemoteState(remote);
+              }
+            },
+            (err) => {
+              if (typeof window.__reportHubSetSyncStatus === 'function') {
+                window.__reportHubSetSyncStatus('offline');
+              }
+            }
+          );
+
+          if (typeof window.__reportHubSetSyncStatus === 'function') {
+            window.__reportHubSetSyncStatus('synced');
+          }
+        } catch (err) {
+          if (typeof window.__reportHubSetSyncStatus === 'function') {
+            window.__reportHubSetSyncStatus('offline');
+          }
+        }
+      },
+      saveStateToCloud: async function (payload) {
+        if (!this.ready || !this.user) return;
+        try {
+          if (typeof window.__reportHubSetSyncStatus === 'function') {
+            window.__reportHubSetSyncStatus('syncing');
+          }
+          this.suppressNextRemotePush = true;
+          const docRef = doc(db, 'artifacts', this.appId, 'public', 'data', 'workspace_state', 'main');
+          await setDoc(docRef, {
+            casesJson: JSON.stringify(payload.cases || []),
+            notificationsJson: JSON.stringify(payload.notifications || []),
+            updatedAt: new Date().toISOString()
+          });
+          if (typeof window.__reportHubSetSyncStatus === 'function') {
+            window.__reportHubSetSyncStatus('synced');
+          }
+        } catch (err) {
+          this.suppressNextRemotePush = false;
+          if (typeof window.__reportHubSetSyncStatus === 'function') {
+            window.__reportHubSetSyncStatus('offline');
+          }
+        }
+      }
+    };
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -393,6 +485,7 @@
         summaryMonth: 'ALL',
         financeMonth: 'ALL',
         joeyFinanceBucket: 'ALL',
+        syncStatus: 'connecting',
         toast: '',
         toastTimer: null,
         form: {
@@ -524,13 +617,99 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cases));
         } catch (e) {}
+        syncAllDataToFirebase();
       }
 
       function saveNotifications() {
         try {
           localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(state.notifications));
         } catch (e) {}
+        syncAllDataToFirebase();
       }
+
+      function syncAllDataToFirebase() {
+        if (window.ReportHubFirebase && typeof window.ReportHubFirebase.saveStateToCloud === 'function') {
+          window.ReportHubFirebase.saveStateToCloud({
+            cases: state.cases,
+            notifications: state.notifications
+          });
+        }
+      }
+
+      function downloadAllPageDataBackup() {
+        const backupPayload = {
+          exportedAt: new Date().toISOString(),
+          pageTitle: document.title,
+          currentUser: state.user ? state.user.id : null,
+          filters: {
+            activeTab: state.activeTab,
+            kpiFilter: state.kpiFilter,
+            districtFilter: state.districtFilter,
+            statusFilter: state.statusFilter,
+            hideFinished: state.hideFinished,
+            searchQuery: state.searchQuery,
+            summaryMonth: state.summaryMonth,
+            financeMonth: state.financeMonth,
+            joeyFinanceBucket: state.joeyFinanceBucket
+          },
+          casesCount: state.cases.length,
+          notificationsCount: state.notifications.length,
+          cases: state.cases,
+          notifications: state.notifications
+        };
+
+        try {
+          const jsonStr = JSON.stringify(backupPayload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const stamp = formatTodayDate();
+          a.href = url;
+          a.download = `Report_Hub_Full_Backup_${stamp}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(isAdminZh() ? '已下載全部頁面資料備份' : 'Downloaded full page data backup');
+        } catch (err) {
+          showToast('Failed to download backup.');
+        }
+      }
+
+      window.__reportHubSetSyncStatus = function (status) {
+        state.syncStatus = status;
+        render();
+      };
+
+      window.__reportHubPushCurrentState = function () {
+        syncAllDataToFirebase();
+      };
+
+      window.__reportHubApplyRemoteState = function (remote) {
+        try {
+          let changed = false;
+          if (typeof remote.casesJson === 'string') {
+            const parsedCases = JSON.parse(remote.casesJson);
+            if (Array.isArray(parsedCases) && parsedCases.length > 0) {
+              state.cases = parsedCases;
+              localStorage.setItem(STORAGE_KEY, remote.casesJson);
+              changed = true;
+            }
+          }
+          if (typeof remote.notificationsJson === 'string') {
+            const parsedNotifs = JSON.parse(remote.notificationsJson);
+            if (Array.isArray(parsedNotifs)) {
+              state.notifications = parsedNotifs;
+              localStorage.setItem(NOTIF_STORAGE_KEY, remote.notificationsJson);
+              changed = true;
+            }
+          }
+          if (changed) {
+            state.syncStatus = 'synced';
+            render();
+          }
+        } catch (e) {}
+      };
 
       function saveSession() {
         try {
@@ -1417,6 +1596,41 @@
               }
 
               <div class="flex items-center gap-2.5">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-[11px] font-semibold text-slate-600">
+                  <span class="w-2 h-2 rounded-full ${
+                    state.syncStatus === 'synced'
+                      ? 'bg-emerald-500'
+                      : state.syncStatus === 'syncing'
+                      ? 'bg-amber-500'
+                      : state.syncStatus === 'offline'
+                      ? 'bg-rose-500'
+                      : 'bg-slate-400'
+                  }"></span>
+                  <span>${
+                    state.syncStatus === 'synced'
+                      ? 'Cloud Synced'
+                      : state.syncStatus === 'syncing'
+                      ? 'Syncing...'
+                      : state.syncStatus === 'offline'
+                      ? 'Offline'
+                      : 'Connecting...'
+                  }</span>
+                </span>
+
+                <button
+                  type="button"
+                  data-action="download-backup"
+                  title="${zh ? '下載全部資料備份' : 'Download all page data'}"
+                  class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] hover:bg-[#F9F3E6] text-slate-700 hover:text-[#8B6B2E] border border-[#E5DEC9] hover:border-[#C5A059] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span class="hidden md:inline">${zh ? '下載備份' : 'Backup'}</span>
+                </button>
+
                 <div class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                   <span class="text-xs font-bold text-slate-800">${escapeHtml(state.user.name)}</span>
@@ -3448,6 +3662,10 @@
           btn.addEventListener('click', handleLogout);
         });
 
+        document.querySelectorAll('[data-action="download-backup"]').forEach((btn) => {
+          btn.addEventListener('click', downloadAllPageDataBackup);
+        });
+
         document.querySelectorAll('[data-action="switch-tab"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const tab = btn.getAttribute('data-tab');
@@ -3779,6 +3997,9 @@
 
       loadState();
       render();
+      if (window.ReportHubFirebase && typeof window.ReportHubFirebase.init === 'function') {
+        window.ReportHubFirebase.init();
+      }
     })();
   </script>
 </body>
