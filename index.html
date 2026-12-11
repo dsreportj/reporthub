@@ -1411,32 +1411,45 @@
       }
 
       function renderPreviewSwitcher() {
-        const modes = [
-          { id: 'auto', label: 'Auto' },
-          { id: 'desktop', label: 'Desktop' },
-          { id: 'mobile', label: 'Mobile' }
-        ];
+        const zh = isAdminZh();
         return `
           <div class="bg-[#F4EFE6] border-b border-[#E5DEC9] px-4 py-1.5 flex items-center justify-between text-[11px]">
             <span class="font-bold tracking-wider uppercase text-[#8B6B2E]">Report Hub</span>
-            <div class="flex items-center gap-1">
-              <span class="text-slate-500 mr-1 hidden sm:inline">Viewport:</span>
-              ${modes
-                .map(
-                  (m) => `
-                <button
-                  type="button"
-                  data-action="set-preview"
-                  data-mode="${m.id}"
-                  class="px-2 py-0.5 rounded font-semibold transition cursor-pointer ${
-                    state.previewMode === m.id
-                      ? 'bg-white text-[#8B6B2E] border border-[#C5A059]'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }"
-                >${m.label}</button>
-              `
-                )
-                .join('')}
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-white/80 border border-[#E5DEC9] text-[11px] font-semibold text-slate-700">
+                <span class="w-2 h-2 rounded-full ${
+                  state.syncStatus === 'synced'
+                    ? 'bg-emerald-500'
+                    : state.syncStatus === 'syncing'
+                    ? 'bg-amber-500'
+                    : state.syncStatus === 'offline'
+                    ? 'bg-rose-500'
+                    : 'bg-slate-400'
+                }"></span>
+                <span>${
+                  state.syncStatus === 'synced'
+                    ? 'Realtime DB Connected'
+                    : state.syncStatus === 'syncing'
+                    ? 'Syncing DB...'
+                    : state.syncStatus === 'offline'
+                    ? 'Realtime DB Offline'
+                    : 'Connecting to Realtime DB...'
+                }</span>
+              </span>
+
+              <button
+                type="button"
+                data-action="download-backup"
+                title="${zh ? '下載全部資料備份' : 'Download full page data backup'}"
+                aria-label="${zh ? '下載全部資料備份' : 'Download full page data backup'}"
+                class="p-1.5 rounded-lg bg-white/80 hover:bg-[#F9F3E6] text-slate-700 hover:text-[#8B6B2E] border border-[#E5DEC9] hover:border-[#C5A059] transition cursor-pointer flex items-center justify-center"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              </button>
             </div>
           </div>
         `;
@@ -1603,41 +1616,6 @@
               }
 
               <div class="flex items-center gap-2.5">
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-[11px] font-semibold text-slate-600">
-                  <span class="w-2 h-2 rounded-full ${
-                    state.syncStatus === 'synced'
-                      ? 'bg-emerald-500'
-                      : state.syncStatus === 'syncing'
-                      ? 'bg-amber-500'
-                      : state.syncStatus === 'offline'
-                      ? 'bg-rose-500'
-                      : 'bg-slate-400'
-                  }"></span>
-                  <span>${
-                    state.syncStatus === 'synced'
-                      ? 'Cloud Synced'
-                      : state.syncStatus === 'syncing'
-                      ? 'Syncing...'
-                      : state.syncStatus === 'offline'
-                      ? 'Offline'
-                      : 'Connecting...'
-                  }</span>
-                </span>
-
-                <button
-                  type="button"
-                  data-action="download-backup"
-                  title="${zh ? '下載全部資料備份' : 'Download all page data'}"
-                  class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] hover:bg-[#F9F3E6] text-slate-700 hover:text-[#8B6B2E] border border-[#E5DEC9] hover:border-[#C5A059] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
-                >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                  </svg>
-                  <span class="hidden md:inline">${zh ? '下載備份' : 'Backup'}</span>
-                </button>
-
                 <div class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                   <span class="text-xs font-bold text-slate-800">${escapeHtml(state.user.name)}</span>
