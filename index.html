@@ -162,7 +162,7 @@
           nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
         },
         Finished: {
-          zh: '改好 / 完成',
+          zh: '改好',
           badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
           nodeActive: 'bg-emerald-600 text-white border-emerald-600 ring-4 ring-emerald-100',
           nodeDone: 'bg-emerald-600 text-white border-emerald-600'
@@ -586,15 +586,10 @@
               }
             }
             if (state.kpiFilter) {
-              if (state.kpiFilter === 'URGENT' && !c.urgent) return false;
-              if (state.kpiFilter === 'PENDING' && !c.pending) return false;
-              if (state.kpiFilter === 'IN_PROGRESS' && !['Assigned', 'Progress'].includes(c.status)) {
-                return false;
-              }
-              if (state.kpiFilter === 'SUBMITTED_REVIEW') {
-                if (!['Submitted', 'Reviewing'].includes(c.status)) return false;
-              }
-              if (state.kpiFilter === 'FINISHED' && c.status !== 'Finished') return false;
+              if (state.kpiFilter === 'URGENT' && (!c.urgent || c.status === 'Finished')) return false;
+              if (state.kpiFilter === 'PENDING' && (!c.pending || c.status === 'Finished')) return false;
+              if (state.kpiFilter === 'PROGRESS' && c.status !== 'Progress') return false;
+              if (state.kpiFilter === 'REVIEWING' && c.status !== 'Reviewing') return false;
             }
             if (q) {
               const pic = c.personInCharge || getDefaultPersonForDistrict(c.district);
@@ -734,8 +729,8 @@
           pushNotification(
             'Admin',
             item,
-            `${item.caseNo} 已改好 / 完成`,
-            `Joey 已完成 ${item.caseNo} 的修改並標記為「改好 / 完成」。`
+            `${item.caseNo} 已改好`,
+            `Joey 已完成 ${item.caseNo} 的修改並標記為「改好」。`
           );
         }
 
@@ -987,9 +982,24 @@
         showToast(`Deleted ${removed.caseNo}`);
       }
 
-      // =========================================================
-      // MONTHS, FINANCE & EXCEL EXPORT
-      // =========================================================
+      function getAllMonths() {
+        const set = new Set(['2026-10', '2026-11', '2026-12']);
+        state.cases.forEach((c) => {
+          if (c.assignedMonth) set.add(c.assignedMonth);
+          if (c.internalDeadline && c.internalDeadline.length >= 7) {
+            set.add(c.internalDeadline.slice(0, 7));
+          }
+        });
+        return Array.from(set).sort();
+      }
+
+      function formatMonthLabel(ym) {
+        if (!ym || ym.length < 7) return ym || '';
+        const [y, m] = ym.split('-').map(Number);
+        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${names[(m - 1) % 12]} ${y}`;
+      }
+
       function getCurrentYearMonth() {
         return '2026-12';
       }
@@ -1002,153 +1012,109 @@
         return getCurrentYearMonth();
       }
 
-      function getAllMonths() {
-        const set = new Set([getCurrentYearMonth()]);
-        state.cases.forEach((c) => {
-          set.add(getCaseEffectiveMonth(c));
-        });
-        return Array.from(set).sort((a, b) => b.localeCompare(a));
-      }
-
-      function formatMonthLabel(ym) {
-        if (!ym || ym.length < 7) return ym || '';
-        const [y, m] = ym.split('-');
-        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const idx = parseInt(m, 10) - 1;
-        return `${names[idx] || m} ${y}`;
-      }
-
-      function formatExcelSheetName(ym) {
-        if (!ym || ym.length < 7) return 'Summary';
-        const [y, m] = ym.split('-');
-        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const idx = parseInt(m, 10) - 1;
-        return `${names[idx] || m} ${y}`;
-      }
-
       function getJoeyFinanceBucket(c) {
-        const isDoneOrSubmitted = c.status === 'Submitted' || c.status === 'Finished';
-        if (!isDoneOrSubmitted) return 'UPCOMING';
-        const effYm = getCaseEffectiveMonth(c);
-        const curYm = getCurrentYearMonth();
-        return effYm >= curYm ? 'THIS_MONTH' : 'CHARGED';
+        const isSettledStatus = c.status === 'Submitted' || c.status === 'Finished';
+        if (!isSettledStatus) return 'UPCOMING';
+        const effMonth = getCaseEffectiveMonth(c);
+        const currentYm = getCurrentYearMonth();
+        if (effMonth < currentYm) return 'CHARGED';
+        return 'THIS_MONTH';
       }
 
       function calculateCaseFee(c) {
         let total = 0;
-        const breakdown = (c.types || []).map((t) => {
+        const breakdown = [];
+        (c.types || []).forEach((t) => {
           const fee = t === 'PT' ? FEE_RATES.PT : t === 'MT' ? FEE_RATES.MT : FEE_RATES.OTHER;
           total += fee;
-          return { type: t, fee };
+          breakdown.push({ type: t, fee });
         });
         return { total, breakdown };
       }
 
       function exportMonthlySummaryToExcel() {
-        if (typeof XLSX === 'undefined') {
-          showToast('Excel library loading, please try again.');
-          return;
-        }
-        const months = getAllMonths();
-        const wb = XLSX.utils.book_new();
+        const scopedCases =
+          state.summaryMonth === 'ALL'
+            ? getSortedCases(state.cases)
+            : getSortedCases(
+                state.cases.filter(
+                  (c) =>
+                    c.assignedMonth === state.summaryMonth ||
+                    (c.internalDeadline && c.internalDeadline.startsWith(state.summaryMonth))
+                )
+              );
 
-        months.forEach((ym) => {
-          const inMonth = getSortedCases(
-            state.cases.filter((c) => getCaseEffectiveMonth(c) === ym)
-          );
-          const submittedReached = inMonth.filter((c) =>
-            ['Submitted', 'Reviewing', 'Finished'].includes(c.status)
-          ).length;
-          const finishedCount = inMonth.filter((c) => c.status === 'Finished').length;
-          const urgentCount = inMonth.filter((c) => c.urgent).length;
-
-          const rows = [
-            ['Report Hub — Monthly Summary', formatMonthLabel(ym)],
-            [],
-            ['Metric', 'Count'],
-            ['Total Reports', inMonth.length],
-            ['Submitted Reached', submittedReached],
-            ['Finished', finishedCount],
-            ['Urgent Cases', urgentCount],
-            [],
-            [
-              'Case No.',
-              'District',
-              'Person-in-charge',
-              'Report Types',
-              'Priority',
-              'Pending',
-              'Status',
-              'Internal Deadline',
-              'External Deadline',
-              'Last Updated',
-              'Remarks'
-            ]
-          ];
-
-          inMonth.forEach((c) => {
-            const pic = c.personInCharge || getDefaultPersonForDistrict(c.district);
-            const remarksText = (c.remarks || [])
-              .map((r) => `[${r.timestamp}] ${r.author}: ${r.text}`)
-              .join(' | ');
-            rows.push([
-              c.caseNo,
-              `District ${c.district}`,
-              pic,
-              (c.types || []).join(', '),
-              c.urgent ? 'Urgent' : 'Standard',
-              c.pending ? 'Yes' : 'No',
-              c.status,
-              c.internalDeadline || '',
-              c.externalDeadline || '',
-              c.updatedAt || '',
-              remarksText
-            ]);
-          });
-
-          const ws = XLSX.utils.aoa_to_sheet(rows);
-          XLSX.utils.book_append_sheet(wb, ws, formatExcelSheetName(ym));
+        const rows = scopedCases.map((c) => {
+          const feeInfo = calculateCaseFee(c);
+          return {
+            'Case No.': c.caseNo,
+            District: c.district,
+            'Person-in-charge': c.personInCharge || getDefaultPersonForDistrict(c.district),
+            'Report Types': (c.types || []).join(', '),
+            Status: c.status,
+            Urgent: c.urgent ? 'Yes' : 'No',
+            Pending: c.pending ? 'Yes' : 'No',
+            'Internal Deadline': c.internalDeadline || '',
+            'External Deadline': c.externalDeadline || '',
+            'Fee ($)': feeInfo.total
+          };
         });
 
-        const todayStr = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(wb, `Report_Hub_Monthly_Summary_${todayStr}.xlsx`);
-        showToast(isAdminZh() ? '已匯出 Excel 報表' : 'Exported Monthly Summary Excel');
+        try {
+          if (typeof XLSX !== 'undefined') {
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Monthly Summary');
+            const label = state.summaryMonth === 'ALL' ? 'All_Months' : state.summaryMonth;
+            XLSX.writeFile(wb, `Report_Hub_Summary_${label}.xlsx`);
+            showToast(isAdminZh() ? '已匯出 Excel 檔案' : 'Exported Monthly Summary to Excel');
+          } else {
+            showToast('Excel library unavailable.');
+          }
+        } catch (err) {
+          showToast('Failed to export Excel.');
+        }
       }
 
       // =========================================================
-      // UI COMPONENTS: BRANDING, SWITCHER, LOGIN, NAVBAR, OVERVIEW
+      // BRANDING, NAVIGATION & LOGIN SCREEN
       // =========================================================
-      function renderBrandEmblem() {
+      function renderBrandEmblem(sizeClass = 'w-11 h-11') {
         return `
-          <div class="w-10 h-10 rounded-2xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center text-[#8B6B2E] shadow-sm shrink-0">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <path d="M12 3L4 7.5v9L12 21l8-4.5v-9L12 3z"></path>
-              <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path>
+          <div class="${sizeClass} rounded-2xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center shadow-xs shrink-0">
+            <svg class="w-6 h-6 text-[#9A7732]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2L4 7v10l8 5 8-5V7l-8-5z"></path>
+              <path d="M12 22V12"></path>
+              <path d="M20 7l-8 5-8-5"></path>
             </svg>
           </div>
         `;
       }
 
       function renderPreviewSwitcher() {
+        const modes = [
+          { id: 'auto', label: 'Auto' },
+          { id: 'desktop', label: 'Desktop' },
+          { id: 'mobile', label: 'Mobile' }
+        ];
         return `
-          <div class="bg-[#F4EFE6] border-b border-[#E5DEC9] px-4 py-1.5 text-[11px] flex items-center justify-between gap-2">
-            <span class="font-semibold text-[#8B6B2E] tracking-wide">
-              Report Hub
-            </span>
+          <div class="bg-[#F4EFE6] border-b border-[#E5DEC9] px-4 py-1.5 flex items-center justify-between text-[11px]">
+            <span class="font-bold tracking-wider uppercase text-[#8B6B2E]">Report Hub</span>
             <div class="flex items-center gap-1">
-              ${['auto', 'desktop', 'mobile']
+              <span class="text-slate-500 mr-1 hidden sm:inline">Viewport:</span>
+              ${modes
                 .map(
                   (m) => `
                 <button
                   type="button"
                   data-action="set-preview"
-                  data-mode="${m}"
-                  class="px-2 py-0.5 rounded-md font-semibold capitalize transition cursor-pointer ${
-                    state.previewMode === m
-                      ? 'bg-white text-slate-900 border border-[#C5A059] shadow-sm'
+                  data-mode="${m.id}"
+                  class="px-2 py-0.5 rounded font-semibold transition cursor-pointer ${
+                    state.previewMode === m.id
+                      ? 'bg-white text-[#8B6B2E] border border-[#C5A059]'
                       : 'text-slate-600 hover:text-slate-900'
                   }"
-                >${m}</button>
+                >${m.label}</button>
               `
                 )
                 .join('')}
@@ -1159,90 +1125,86 @@
 
       function renderLoginScreen(mobile) {
         const pendingAcct = state.pendingAccountKey ? ACCOUNTS[state.pendingAccountKey] : null;
+        const accountKeys = ['Joey', 'Kevin', 'Admin'];
+
         return `
           <div class="min-h-screen flex flex-col bg-[#FBF9F5]">
             ${renderPreviewSwitcher()}
-
-            <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
-              <div class="w-full max-w-md bg-white border border-[#E5DEC9] rounded-3xl shadow-sm overflow-hidden animate-fade-in">
-                
-                <!-- Editorial Top Banner -->
-                <div class="px-8 pt-8 pb-6 bg-[#FBF9F5]/90 border-b border-[#EFE9DC] flex flex-col items-center text-center">
-                  ${renderBrandEmblem()}
-                  <span class="mt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8B6B2E]">
-                    DRONE SPACE × JOEY
-                  </span>
-                  <h1 class="font-serif-editorial text-3xl font-bold text-slate-800 mt-1">
-                    Report Hub
-                  </h1>
+            <div class="flex-1 flex items-center justify-center px-4 py-10">
+              <div class="w-full max-w-md bg-white border border-[#E5DEC9] rounded-3xl p-7 sm:p-9 shadow-sm animate-fade-in">
+                <div class="flex flex-col items-center text-center">
+                  ${renderBrandEmblem('w-14 h-14')}
+                  <h1 class="font-serif-editorial text-3xl font-bold text-slate-800 mt-4">Report Hub</h1>
                 </div>
 
-                <!-- Account Selection & Password Entry -->
-                <div class="p-7 sm:p-8">
-                  <div class="mb-4">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-                      Choose Workspace Account
-                    </label>
-                    <div class="grid grid-cols-3 gap-2.5">
-                      ${Object.values(ACCOUNTS)
-                        .map((acct) => {
-                          const isSelected = state.pendingAccountKey === acct.id;
-                          return `
-                          <button
-                            type="button"
-                            data-action="enter-account"
-                            data-account="${acct.id}"
-                            class="py-3.5 px-2.5 rounded-2xl border text-center transition cursor-pointer flex items-center justify-center ${
-                              isSelected
-                                ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059] shadow-sm ring-2 ring-amber-200/60'
-                                : 'bg-[#FBF9F5] hover:bg-[#F9F3E6]/70 text-slate-700 border-[#E5DEC9] hover:border-[#C5A059]'
-                            }"
-                          >
-                            <span class="text-xs font-bold">${escapeHtml(acct.name)}</span>
-                          </button>
-                        `;
-                        })
-                        .join('')}
-                    </div>
+                <div class="mt-7 pt-6 border-t border-[#EFE9DC]">
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center mb-3.5">
+                    Choose Workspace Account
+                  </label>
+
+                  <div class="grid grid-cols-3 gap-3">
+                    ${accountKeys
+                      .map((key) => {
+                        const isPending = state.pendingAccountKey === key;
+                        return `
+                        <button
+                          type="button"
+                          data-action="enter-account"
+                          data-account="${key}"
+                          class="py-3.5 px-3 rounded-2xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-1.5 ${
+                            isPending
+                              ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/40 shadow-xs'
+                              : 'bg-[#FBF9F5] border-[#E5DEC9] hover:border-[#C5A059] hover:bg-[#F9F5EC]'
+                          }"
+                        >
+                          <span class="w-9 h-9 rounded-full bg-white border border-[#E5DEC9] flex items-center justify-center text-xs font-bold text-[#8B6B2E]">
+                            ${escapeHtml(key[0])}
+                          </span>
+                          <span class="text-xs font-bold text-slate-800">${escapeHtml(key)}</span>
+                        </button>
+                      `;
+                      })
+                      .join('')}
                   </div>
 
                   ${
                     pendingAcct
                       ? `
-                    <form id="account-password-form" class="mt-5 pt-5 border-t border-[#EFE9DC] space-y-4 ${
+                    <form id="account-password-form" class="mt-5 pt-5 border-t border-[#EFE9DC] space-y-3.5 animate-fade-in ${
                       state.loginShake ? 'animate-shake' : ''
                     }">
-                      <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                          <label class="text-xs font-bold text-slate-700">
-                            Password for <span class="text-[#8B6B2E]">${escapeHtml(pendingAcct.name)}</span>
-                          </label>
-                          <button
-                            type="button"
-                            data-action="cancel-account-password"
-                            class="text-[11px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer"
-                          >Clear</button>
-                        </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-800">
+                          Unlock ${escapeHtml(pendingAcct.name)}'s Workspace
+                        </span>
+                        <button
+                          type="button"
+                          data-action="cancel-account-password"
+                          class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                        >Cancel</button>
+                      </div>
+
+                      ${
+                        state.loginError
+                          ? `<p class="text-xs font-semibold text-rose-600">${escapeHtml(state.loginError)}</p>`
+                          : ''
+                      }
+
+                      <div class="flex items-center gap-2">
                         <input
                           type="password"
                           id="account-password-input"
                           value="${escapeHtml(state.loginPasswordInput)}"
                           placeholder="Enter password..."
-                          class="w-full px-4 py-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                          class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
                         />
-                        ${
-                          state.loginError
-                            ? `<p class="text-xs font-semibold text-rose-600 mt-1.5">${escapeHtml(state.loginError)}</p>`
-                            : ''
-                        }
+                        <button
+                          type="submit"
+                          class="px-5 py-2.5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-bold shadow-xs transition cursor-pointer shrink-0"
+                        >
+                          Enter
+                        </button>
                       </div>
-
-                      <button
-                        type="submit"
-                        class="w-full py-3 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#C5A059] hover:bg-[#B38E47] text-white shadow-sm transition cursor-pointer"
-                      >
-                        Enter ${escapeHtml(pendingAcct.name)} Workspace &rarr;
-                      </button>
                     </form>
                   `
                       : ''
@@ -1259,51 +1221,40 @@
         const zh = isAdminZh();
         const unreadCount = getVisibleNotifications().filter((n) => !n.read).length;
 
-        if (state.user.id === 'Joey') {
-          return [
-            { id: 'overview', label: 'Overview' },
-            { id: 'assign', label: 'Assignment' },
-            { id: 'summary', label: 'Summary' },
-            { id: 'finance', label: 'Finance' },
-            { id: 'updates', label: 'Updates', badge: unreadCount }
-          ];
+        const tabs = [{ id: 'overview', label: zh ? '報告總覽' : 'Overview' }];
+        if (state.user.canEditCases) {
+          tabs.push({ id: 'assign', label: 'Assignment' });
         }
-        if (state.user.id === 'Kevin') {
-          return [
-            { id: 'overview', label: 'Overview' },
-            { id: 'summary', label: 'Summary' },
-            { id: 'finance', label: 'Finance' }
-          ];
+        if (state.user.canSummary) {
+          tabs.push({ id: 'summary', label: zh ? '每月統計' : 'Summary' });
         }
-        return [
-          { id: 'overview', label: zh ? '報告總覽' : 'Overview' },
-          { id: 'summary', label: zh ? '每月統計' : 'Summary' },
-          { id: 'updates', label: zh ? '最新通知' : 'Updates', badge: unreadCount }
-        ];
+        if (state.user.canUpdates) {
+          tabs.push({ id: 'updates', label: zh ? '最新通知' : 'Updates', badge: unreadCount });
+        }
+        if (state.user.canFinance) {
+          tabs.push({ id: 'finance', label: 'Finance' });
+        }
+        return tabs;
       }
 
       function renderNavbar(mobile) {
-        const tabs = getAvailableTabs();
         const zh = isAdminZh();
+        const tabs = getAvailableTabs();
 
         return `
-          <header class="sticky top-0 z-30 bg-[#FBF9F5]/95 backdrop-blur-sm border-b border-[#E5DEC9]">
+          <header class="bg-white/95 backdrop-blur border-b border-[#E5DEC9] sticky top-0 z-30">
             <div class="max-w-[1440px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-              <div class="flex items-center gap-3 min-w-0">
-                ${renderBrandEmblem()}
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="font-serif-editorial text-lg font-bold text-slate-800 tracking-tight truncate">
-                      Report Hub
-                    </span>
-                  </div>
+              <div class="flex items-center gap-3">
+                ${renderBrandEmblem('w-9 h-9')}
+                <div>
+                  <span class="font-serif-editorial text-lg font-bold text-slate-800 tracking-tight">Report Hub</span>
                 </div>
               </div>
 
               ${
                 !mobile
                   ? `
-                <nav class="flex items-center gap-1.5 bg-[#F4EFE6] p-1 rounded-2xl border border-[#E5DEC9]">
+                <nav class="flex items-center gap-1.5 bg-[#FBF9F5] p-1 rounded-2xl border border-[#E5DEC9]">
                   ${tabs
                     .map(
                       (t) => `
@@ -1311,16 +1262,16 @@
                       type="button"
                       data-action="switch-tab"
                       data-tab="${t.id}"
-                      class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                      class="px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                         state.activeTab === t.id
-                          ? 'bg-white text-slate-900 border border-[#C5A059] shadow-sm'
+                          ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059] shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }"
                     >
-                      <span>${t.label}</span>
+                      <span>${escapeHtml(t.label)}</span>
                       ${
                         t.badge && t.badge > 0
-                          ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">${t.badge}</span>`
+                          ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-600 text-white">${t.badge}</span>`
                           : ''
                       }
                     </button>
@@ -1332,21 +1283,23 @@
                   : ''
               }
 
-              <div class="flex items-center gap-2.5 shrink-0">
-                <div class="px-3 py-1.5 rounded-xl bg-[#F9F3E6] border border-[#E5DEC9] text-xs font-bold text-[#8B6B2E]">
-                  ${escapeHtml(state.user.name)}
+              <div class="flex items-center gap-2.5">
+                <div class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span class="text-xs font-bold text-slate-800">${escapeHtml(state.user.name)}</span>
                 </div>
+
                 <button
                   type="button"
                   data-action="logout"
-                  title="${zh ? '切換帳戶 / 登出' : 'Switch Account / Lock'}"
-                  class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#F9F3E6] border border-[#E5DEC9] text-xs font-semibold text-slate-700 hover:text-slate-900 transition cursor-pointer flex items-center gap-1.5"
+                  title="${zh ? '切換帳戶' : 'Lock / Switch Account'}"
+                  class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-[#E5DEC9] hover:border-rose-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
                 >
-                  <svg class="w-3.5 h-3.5 text-[#8B6B2E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                   </svg>
-                  <span>${zh ? '登出' : 'Lock'}</span>
+                  <span>${zh ? '切換帳戶' : 'Lock'}</span>
                 </button>
               </div>
             </div>
@@ -1355,27 +1308,25 @@
       }
 
       // =========================================================
-      // OVERVIEW VIEW (DESKTOP SPLIT PANE & MOBILE CARD FEED)
+      // OVERVIEW VIEW (4 KPI COUNTERS + TABLE + CASE DETAILS)
       // =========================================================
       function renderOverviewView(mobile) {
         const zh = isAdminZh();
-        const isJoey = state.user && state.user.id === 'Joey';
+        const isJoey = Boolean(state.user && state.user.id === 'Joey');
+        const filtered = getFilteredCases();
+
+        let selectedCase = state.cases.find((c) => c.id === state.selectedCaseId) || null;
+        if (!selectedCase && filtered.length > 0) {
+          selectedCase = filtered[0];
+          state.selectedCaseId = selectedCase.id;
+        }
 
         const totalCount = state.cases.length;
         const urgentCount = state.cases.filter((c) => c.urgent && c.status !== 'Finished').length;
         const pendingCount = state.cases.filter((c) => c.pending && c.status !== 'Finished').length;
-        const inProgressCount = state.cases.filter((c) =>
-          ['Assigned', 'Progress'].includes(c.status)
-        ).length;
-        const submittedReviewCount = state.cases.filter((c) =>
-          ['Submitted', 'Reviewing'].includes(c.status)
-        ).length;
+        const progressCount = state.cases.filter((c) => c.status === 'Progress').length;
+        const reviewingCount = state.cases.filter((c) => c.status === 'Reviewing').length;
         const finishedCount = state.cases.filter((c) => c.status === 'Finished').length;
-
-        const filtered = getFilteredCases();
-        const selectedCase =
-          state.cases.find((c) => c.id === state.selectedCaseId) ||
-          (filtered.length > 0 ? filtered[0] : null);
 
         const kpiCards = [
           {
@@ -1393,25 +1344,18 @@
             dot: 'bg-orange-600'
           },
           {
-            id: 'IN_PROGRESS',
-            label: zh ? '已指派 / 做緊' : 'Assigned & Progress',
-            count: inProgressCount,
+            id: 'PROGRESS',
+            label: zh ? '做緊' : 'Progress',
+            count: progressCount,
             accent: 'border-amber-300 bg-amber-50/70 text-amber-800',
             dot: 'bg-amber-600'
           },
           {
-            id: 'SUBMITTED_REVIEW',
-            label: zh ? 'Upload咗 / 要改' : 'Submitted & Reviewing',
-            count: submittedReviewCount,
-            accent: 'border-sky-300 bg-sky-50/70 text-sky-800',
-            dot: 'bg-sky-600'
-          },
-          {
-            id: 'FINISHED',
-            label: zh ? '改好 / 完成' : 'Finished',
-            count: finishedCount,
-            accent: 'border-emerald-300 bg-emerald-50/70 text-emerald-800',
-            dot: 'bg-emerald-600'
+            id: 'REVIEWING',
+            label: zh ? '要改' : 'Reviewing',
+            count: reviewingCount,
+            accent: 'border-indigo-300 bg-indigo-50/70 text-indigo-800',
+            dot: 'bg-indigo-600'
           }
         ];
 
@@ -1490,8 +1434,8 @@
               </div>
             </div>
 
-            <!-- 5-Card KPI Filter Strip -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <!-- 4-Card KPI Filter Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
               ${kpiCards
                 .map((k) => {
                   const active = state.kpiFilter === k.id;
@@ -2450,13 +2394,10 @@
               );
 
         const totalCount = scopedCases.length;
-        const submittedStageCount = scopedCases.filter((c) =>
-          ['Submitted', 'Reviewing', 'Finished'].includes(c.status)
-        ).length;
+        const assignedCount = scopedCases.filter((c) => c.status === 'Assigned').length;
+        const progressCount = scopedCases.filter((c) => c.status === 'Progress').length;
+        const submittedCount = scopedCases.filter((c) => c.status === 'Submitted').length;
         const finishedCount = scopedCases.filter((c) => c.status === 'Finished').length;
-        const activeCount = scopedCases.filter((c) =>
-          ['Assigned', 'Progress', 'Pending'].includes(c.status)
-        ).length;
 
         const monthlySeries = months.map((m) => {
           const inMonth = state.cases.filter(
@@ -2488,7 +2429,7 @@
                   <p class="text-xs text-slate-500 mt-1">
                     ${
                       zh
-                        ? '統計每月報告數量、「Upload咗」及「改好 / 完成」進度趨勢。'
+                        ? '統計每月報告數量、「已交」及「改好」進度趨勢。'
                         : 'Statistics of monthly reports, submitted volume, and finished completion trends across months.'
                     }
                   </p>
@@ -2532,41 +2473,37 @@
 
               <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
                 <div class="p-4 rounded-2xl bg-[#FBF9F5] border border-[#E5DEC9]">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${
-                    zh ? '報告總數' : 'Total Reports'
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">${
+                    zh ? '已指派' : 'Assigned'
                   }</span>
-                  <div class="mt-2 text-3xl font-bold text-slate-800">${totalCount}</div>
-                  <span class="text-[11px] text-slate-400">${zh ? '所選時段內' : 'In selected period'}</span>
+                  <div class="mt-2 text-3xl font-bold text-slate-800">${assignedCount}</div>
+                  <span class="text-[11px] text-slate-400">${zh ? `共 ${totalCount} 份報告` : `Of ${totalCount} total`}</span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">${
+                    zh ? '做緊' : 'Progress'
+                  }</span>
+                  <div class="mt-2 text-3xl font-bold text-amber-800">${progressCount}</div>
+                  <span class="text-[11px] text-amber-700/70">${zh ? '正在處理中' : 'In progress'}</span>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-sky-50/60 border border-sky-200">
                   <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800">${
-                    zh ? '已達 Upload咗' : 'Submitted Reached'
+                    zh ? '已交' : 'Submitted'
                   }</span>
-                  <div class="mt-2 text-3xl font-bold text-sky-800">${submittedStageCount}</div>
-                  <span class="text-[11px] text-sky-700/70">${
-                    zh ? 'Upload咗、改緊及改好 / 完成' : 'Submitted, Reviewing & Finished'
-                  }</span>
+                  <div class="mt-2 text-3xl font-bold text-sky-800">${submittedCount}</div>
+                  <span class="text-[11px] text-sky-700/70">${zh ? '已提交報告' : 'Submitted reports'}</span>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200">
                   <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">${
-                    zh ? '改好 / 完成' : 'Finished'
+                    zh ? '改好' : 'Finished'
                   }</span>
                   <div class="mt-2 text-3xl font-bold text-emerald-800">${finishedCount}</div>
                   <span class="text-[11px] text-emerald-700/70">
                     ${totalCount ? Math.round((finishedCount / totalCount) * 100) : 0}% ${zh ? '完成率' : 'completion rate'}
                   </span>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">${
-                    zh ? '處理中' : 'In Pipeline'
-                  }</span>
-                  <div class="mt-2 text-3xl font-bold text-amber-800">${activeCount}</div>
-                  <span class="text-[11px] text-amber-700/70">${
-                    zh ? '已指派及做緊' : 'Assigned & Progress'
-                  }</span>
                 </div>
               </div>
 
@@ -2580,7 +2517,7 @@
                         <span class="text-xs font-bold text-slate-800">${zh ? `${d} 區` : `District ${d}`}</span>
                         <p class="text-[11px] text-slate-500">${
                           zh
-                            ? `共 ${dCases.length} 單，${dFinished} 單改好 / 完成`
+                            ? `共 ${dCases.length} 單，${dFinished} 單改好`
                             : `${dFinished} finished of ${dCases.length} reports`
                         }</p>
                       </div>
@@ -2598,14 +2535,14 @@
                 <div class="flex items-center justify-between mb-4">
                   <div>
                     <h3 class="font-serif-editorial text-lg font-bold text-slate-800">
-                      ${zh ? '每月「Upload咗」趨勢' : 'Trend of Submitted Throughout the Months'}
+                      ${zh ? '每月「已交」趨勢' : 'Trend of Submitted Throughout the Months'}
                     </h3>
                     <p class="text-xs text-slate-500 mt-0.5">${
-                      zh ? '每月已 Upload咗 或以上階段嘅報告數量' : 'Monthly count of reports reaching Submitted or beyond'
+                      zh ? '每月已交或以上階段嘅報告數量' : 'Monthly count of reports reaching Submitted or beyond'
                     }</p>
                   </div>
                   <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">
-                    ${zh ? 'Upload咗 趨勢' : 'Submitted Trend'}
+                    ${zh ? '已交趨勢' : 'Submitted Trend'}
                   </span>
                 </div>
                 ${renderMonthlyBarChart(monthlySeries, 'submitted', maxVal, 'bg-sky-600', 'text-sky-800')}
@@ -2615,14 +2552,14 @@
                 <div class="flex items-center justify-between mb-4">
                   <div>
                     <h3 class="font-serif-editorial text-lg font-bold text-slate-800">
-                      ${zh ? '每月「改好 / 完成」趨勢' : 'Trend of Finished Throughout the Months'}
+                      ${zh ? '每月「改好」趨勢' : 'Trend of Finished Throughout the Months'}
                     </h3>
                     <p class="text-xs text-slate-500 mt-0.5">${
-                      zh ? '每月已改好 / 完成嘅報告數量' : 'Monthly count of completed & closed reports'
+                      zh ? '每月已改好嘅報告數量' : 'Monthly count of completed & closed reports'
                     }</p>
                   </div>
                   <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    ${zh ? '改好 / 完成 趨勢' : 'Finished Trend'}
+                    ${zh ? '改好趨勢' : 'Finished Trend'}
                   </span>
                 </div>
                 ${renderMonthlyBarChart(monthlySeries, 'finished', maxVal, 'bg-emerald-600', 'text-emerald-800')}
