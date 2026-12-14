@@ -217,7 +217,7 @@
         }
       };
 
-      const DISTRICTS = ['A', 'B', 'C'];
+      const DISTRICTS = ['RYT', 'RKT', 'C'];
       const PEOPLE_IN_CHARGE = ['Crystal', 'Karen', 'Kevin'];
       const REPORT_TYPES = ['PT', 'MT', 'FMT', 'RPT', 'SPT'];
       const STATUS_LIST = ['Assigned', 'Progress', 'Submitted', 'Reviewing', 'Finished'];
@@ -272,8 +272,8 @@
         {
           id: 'case-101',
           caseNo: 'DS-2026-081',
-          district: 'A',
-          personInCharge: 'Crystal',
+          district: 'RYT',
+          personInCharge: 'Karen',
           types: ['PT', 'MT'],
           status: 'Submitted',
           urgent: true,
@@ -288,7 +288,7 @@
             {
               id: 'r-1',
               author: 'Joey',
-              text: 'Urgent priority report for District A. Aerial flight data verified and submitted.',
+              text: 'Urgent priority report for District RYT. Aerial flight data verified and submitted.',
               timestamp: '2026-12-10 14:20'
             }
           ]
@@ -296,7 +296,7 @@
         {
           id: 'case-102',
           caseNo: 'DS-2026-082',
-          district: 'B',
+          district: 'RKT',
           personInCharge: 'Karen',
           types: ['FMT', 'PT'],
           status: 'Progress',
@@ -312,7 +312,7 @@
             {
               id: 'r-2',
               author: 'Joey',
-              text: 'Compiling FMT orthomosaic & PT elevation tables for District B.',
+              text: 'Compiling FMT orthomosaic & PT elevation tables for District RKT.',
               timestamp: '2026-12-11 09:40'
             }
           ]
@@ -344,8 +344,8 @@
         {
           id: 'case-104',
           caseNo: 'DS-2026-084',
-          district: 'A',
-          personInCharge: 'Crystal',
+          district: 'RYT',
+          personInCharge: 'Karen',
           types: ['SPT', 'MT'],
           status: 'Reviewing',
           urgent: false,
@@ -368,7 +368,7 @@
         {
           id: 'case-105',
           caseNo: 'DS-2026-085',
-          district: 'B',
+          district: 'RKT',
           personInCharge: 'Karen',
           types: ['PT'],
           status: 'Assigned',
@@ -416,8 +416,8 @@
         {
           id: 'case-107',
           caseNo: 'DS-2026-074',
-          district: 'A',
-          personInCharge: 'Crystal',
+          district: 'RYT',
+          personInCharge: 'Karen',
           types: ['FMT'],
           status: 'Finished',
           urgent: false,
@@ -497,8 +497,8 @@
         toastTimer: null,
         form: {
           caseNo: '',
-          district: 'A',
-          personInCharge: 'Crystal',
+          district: 'RYT',
+          personInCharge: 'Karen',
           types: ['PT'],
           urgent: false,
           pending: false,
@@ -523,9 +523,16 @@
         return status;
       }
 
+      function normalizeDistrict(district) {
+        if (district === 'A') return 'RYT';
+        if (district === 'B') return 'RKT';
+        return district || 'RYT';
+      }
+
       function getDefaultPersonForDistrict(district) {
-        if (district === 'A' || district === 'C') return 'Crystal';
-        if (district === 'B') return 'Karen';
+        const d = normalizeDistrict(district);
+        if (d === 'RYT' || d === 'RKT') return 'Karen';
+        if (d === 'C') return 'Crystal';
         return 'Kevin';
       }
 
@@ -597,27 +604,44 @@
             state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
           }
 
+          state.cases = state.cases.map((c) => {
+            const normDist = normalizeDistrict(c.district);
+            const shouldAssignKaren = normDist === 'RYT' || normDist === 'RKT';
+            return {
+              ...c,
+              district: normDist,
+              personInCharge: shouldAssignKaren
+                ? 'Karen'
+                : c.personInCharge || getDefaultPersonForDistrict(normDist)
+            };
+          });
+
           const savedNotifs = localStorage.getItem(NOTIF_STORAGE_KEY);
           if (savedNotifs) {
-            const parsedN = JSON.parse(savedNotifs);
-            state.notifications = Array.isArray(parsedN) ? parsedN : INITIAL_NOTIFICATIONS;
+            const parsedNotifs = JSON.parse(savedNotifs);
+            state.notifications = Array.isArray(parsedNotifs) ? parsedNotifs : INITIAL_NOTIFICATIONS;
           } else {
             state.notifications = JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS));
-          }
-
-          const savedUserId = localStorage.getItem(SESSION_KEY);
-          if (savedUserId && ACCOUNTS[savedUserId]) {
-            state.user = ACCOUNTS[savedUserId];
           }
         } catch (err) {
           state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
           state.notifications = JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS));
         }
+      }
 
-        const sorted = getSortedCases(state.cases);
-        if (sorted.length > 0 && !state.selectedCaseId) {
-          state.selectedCaseId = sorted[0].id;
-        }
+      function syncAllDataToFirebase() {
+        try {
+          if (
+            window.ReportHubFirebase &&
+            window.ReportHubFirebase.ready &&
+            typeof window.ReportHubFirebase.saveStateToCloud === 'function'
+          ) {
+            window.ReportHubFirebase.saveStateToCloud({
+              cases: state.cases,
+              notifications: state.notifications
+            });
+          }
+        } catch (e) {}
       }
 
       function saveCases() {
@@ -632,15 +656,6 @@
           localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(state.notifications));
         } catch (e) {}
         syncAllDataToFirebase();
-      }
-
-      function syncAllDataToFirebase() {
-        if (window.ReportHubFirebase && typeof window.ReportHubFirebase.saveStateToCloud === 'function') {
-          window.ReportHubFirebase.saveStateToCloud({
-            cases: state.cases,
-            notifications: state.notifications
-          });
-        }
       }
 
       function downloadAllPageDataBackup() {
@@ -1082,8 +1097,8 @@
         state.activeTab = 'assign';
         state.form = {
           caseNo: '',
-          district: 'A',
-          personInCharge: getDefaultPersonForDistrict('A'),
+          district: 'RYT',
+          personInCharge: getDefaultPersonForDistrict('RYT'),
           types: ['PT'],
           urgent: false,
           pending: false,
