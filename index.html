@@ -2187,227 +2187,150 @@
                             }"
                           >
                             <span>${item.status === 'Reviewing' ? '✓' : '!'}</span>
-                            <span>要改</span>
+                            <span>${zh ? '要改' : 'Reviewing'}</span>
                           </button>`
                         : ''
                     }
-                    ${renderStatusBadge(item.status)}
                   </div>
                 </div>
 
-                <div class="overflow-x-auto pb-1">
-                  <div class="${
-                    timelineStages.length === 3 ? 'min-w-[280px] grid grid-cols-3' : 'min-w-[400px] grid grid-cols-5'
-                  } gap-1 relative pt-2">
-                    ${timelineStages.map((stage, idx) => {
-                      const isActive = item.status === stage;
-                      const isCompleted = idx < currentIdx;
-                      const styleCfg = STATUS_STYLES[stage];
-
-                      let nodeCanClick = false;
-                      if (isJoey) {
-                        nodeCanClick = true;
-                      } else if (isAdmin && stage === 'Reviewing' && item.status === 'Submitted') {
-                        nodeCanClick = true;
-                      }
-
-                      let circleClass = 'bg-white text-slate-400 border-slate-300';
-                      if (isActive) {
-                        circleClass = styleCfg.nodeActive;
-                      } else if (isCompleted) {
-                        circleClass = styleCfg.nodeDone;
-                      }
+                <!-- Timeline Nodes -->
+                <div class="grid grid-cols-${timelineStages.length} gap-2">
+                  ${timelineStages
+                    .map((stage, idx) => {
+                      const cfg = STATUS_STYLES[stage] || STATUS_STYLES.Assigned;
+                      const isCurrent = item.status === stage;
+                      const isDone = currentIdx > idx;
+                      const clickable = isJoey && !isCurrent;
 
                       return `
-                        <div class="flex flex-col items-center text-center relative">
-                          ${
-                            idx < timelineStages.length - 1
-                              ? `<div class="hidden sm:block absolute top-4 left-1/2 w-full h-0.5 ${
-                                  idx < currentIdx ? 'bg-[#C5A059]' : 'bg-[#E5DEC9]'
-                                }"></div>`
-                              : ''
-                          }
-                          <button
-                            type="button"
-                            data-action="set-status"
-                            data-id="${item.id}"
-                            data-status="${stage}"
-                            ${!nodeCanClick ? 'disabled' : ''}
-                            class="relative z-10 w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold transition ${circleClass} ${
-                              nodeCanClick ? 'cursor-pointer hover:scale-105' : 'cursor-default'
-                            }"
-                          >
-                            ${isCompleted ? '✓' : idx + 1}
-                          </button>
-                          <span class="mt-2 text-[11px] font-semibold leading-tight ${
-                            isActive ? 'text-slate-900 font-bold' : 'text-slate-600'
-                          }">
+                        <button
+                          type="button"
+                          ${clickable ? `data-action="set-status" data-id="${item.id}" data-status="${stage}"` : 'disabled'}
+                          class="p-2.5 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
+                            isCurrent
+                              ? cfg.nodeActive
+                              : isDone
+                              ? cfg.nodeDone
+                              : 'bg-white text-slate-500 border-[#E5DEC9]'
+                          } ${clickable ? 'hover:border-[#C5A059] cursor-pointer' : 'cursor-default'}"
+                        >
+                          <span class="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                            ${idx + 1}
+                          </span>
+                          <span class="text-[11px] font-bold leading-tight">
                             ${escapeHtml(getStatusLabel(stage))}
                           </span>
-                        </div>
+                        </button>
                       `;
-                    }).join('')}
-                  </div>
+                    })
+                    .join('')}
                 </div>
 
-                <!-- Post-Submission Quality Gate (Submitted / Reviewing Stage: Joey & Admin) -->
+                <!-- Joey Quick Complete Action when Submitted -->
                 ${
-                  (isSubmitted || (isAdmin && item.status === 'Reviewing')) && (isJoey || isAdmin)
+                  isJoey && isSubmitted
                     ? `
-                  <div class="mt-4 pt-4 border-t border-[#E5DEC9] bg-white p-4 rounded-xl border space-y-3">
-                    <div>
-                      <p class="text-xs font-bold text-slate-800">
-                        ${zh ? 'Upload咗後覆核檢查' : 'Post-Submission Check'}
-                      </p>
-                      <p class="text-[11px] text-slate-500 mt-0.5">
-                        ${
-                          isAdmin
-                            ? '如發現報告有錯漏，請按「要改」並填寫修改備註，系統會即時通知 Joey。'
-                            : 'After reading the submitted report, choose whether mistakes need fixing or mark as finished.'
-                        }
-                      </p>
+                  <div class="mt-4 pt-3.5 border-t border-[#E5DEC9] flex items-center justify-between gap-3 flex-wrap">
+                    <span class="text-[11px] text-slate-600">
+                      All checks verified with Admin?
+                    </span>
+                    <button
+                      type="button"
+                      data-action="approve-submitted-finished"
+                      data-id="${item.id}"
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
+                    >
+                      All OK &rarr; Mark Finished
+                    </button>
+                  </div>
+                `
+                    : ''
+                }
+
+                <!-- Admin Mistake Note Composer -->
+                ${
+                  isAdmin && state.mistakeComposerOpen
+                    ? `
+                  <div class="mt-4 pt-4 border-t border-[#E5DEC9] space-y-2.5 animate-fade-in">
+                    <label class="block text-xs font-bold text-indigo-900">
+                      ${zh ? '填寫需要修改的內容（將通知 Joey）：' : 'Mistake Details (Notifies Joey):'}
+                    </label>
+                    <textarea
+                      id="mistake-note-textarea"
+                      rows="2"
+                      placeholder="${zh ? '請輸入需要修改的章節或數據...' : 'Describe required revisions...'}"
+                      class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                    >${escapeHtml(state.mistakeNoteInput)}</textarea>
+                    ${
+                      state.mistakeNoteError
+                        ? `<p class="text-[11px] font-semibold text-rose-600">${escapeHtml(state.mistakeNoteError)}</p>`
+                        : ''
+                    }
+                    <div class="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        data-action="cancel-mistake-composer"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-[#E5DEC9] cursor-pointer"
+                      >${zh ? '取消' : 'Cancel'}</button>
+                      <button
+                        type="button"
+                        data-action="confirm-send-reviewing"
+                        data-id="${item.id}"
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+                      >${zh ? '確認發送「要改」' : 'Confirm Send to Reviewing'}</button>
                     </div>
-
-                    ${
-                      isJoey && isSubmitted
-                        ? `
-                      <div class="flex flex-wrap items-center gap-2.5">
-                        <button
-                          type="button"
-                          data-action="open-mistake-composer"
-                          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 transition cursor-pointer"
-                        >
-                          <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
-                            state.mistakeComposerOpen
-                              ? 'bg-indigo-600 text-white border-indigo-600'
-                              : 'bg-white border-indigo-400 text-transparent'
-                          }">✓</span>
-                          <span>Mistakes Found → Send to Reviewing</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          data-action="approve-submitted-finished"
-                          data-id="${item.id}"
-                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition cursor-pointer"
-                        >
-                          All OK → Mark as Finished
-                        </button>
-                      </div>
-                    `
-                        : ''
-                    }
-
-                    ${
-                      state.mistakeComposerOpen
-                        ? `
-                      <div class="${isJoey ? 'pt-3 border-t border-[#EFE9DC]' : ''} space-y-2.5 animate-fade-in">
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-800">
-                          ${zh ? '要改內容（必填）' : 'Mistake Description (Required)'} <span class="text-rose-600">*</span>
-                        </label>
-                        ${
-                          state.mistakeNoteError
-                            ? `<p class="text-[11px] font-semibold text-rose-600">${escapeHtml(
-                                state.mistakeNoteError
-                              )}</p>`
-                            : ''
-                        }
-                        <textarea
-                          id="mistake-note-textarea"
-                          rows="2"
-                          placeholder="${
-                            zh
-                              ? '請輸入要改嘅地方，按確認後會轉為「要改」並通知 Joey...'
-                              : 'Describe the mistakes found so Joey can correct them in Reviewing...'
-                          }"
-                          class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-indigo-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus:bg-white"
-                        >${escapeHtml(state.mistakeNoteInput)}</textarea>
-                        <div class="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            data-action="cancel-mistake-composer"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 bg-[#FBF9F5] border border-[#E5DEC9] cursor-pointer"
-                          >
-                            ${zh ? '取消' : 'Cancel'}
-                          </button>
-                          <button
-                            type="button"
-                            data-action="confirm-send-reviewing"
-                            data-id="${item.id}"
-                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
-                          >
-                            ${zh ? '確認並發送「要改」通知 Joey' : 'Confirm & Send to Reviewing'}
-                          </button>
-                        </div>
-                      </div>
-                    `
-                        : ''
-                    }
                   </div>
                 `
                     : ''
                 }
               </div>
 
-              <!-- Remarks & Activity Feed -->
-              <div class="flex flex-col">
-                <div class="flex items-center justify-between mb-3">
-                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    ${
-                      zh
-                        ? `備註及進度紀錄 (${item.remarks.length})`
-                        : `Case Remarks & Progress Log (${item.remarks.length})`
-                    }
-                  </h4>
-                </div>
-
-                <div class="space-y-2.5 max-h-[320px] overflow-y-auto pr-1 mb-4">
-                  ${
-                    item.remarks.length === 0
-                      ? `<p class="text-xs text-slate-400 italic py-4">${
-                          zh ? '暫時未有備註紀錄。' : 'No remarks recorded yet.'
-                        }</p>`
-                      : item.remarks
-                          .map(
-                            (r) => `
-                        <div class="p-3.5 rounded-xl border bg-[#F9F5EC]/80 border-[#E5DEC9]">
-                          <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="text-[11px] font-bold text-[#8B6B2E]">
-                              ${escapeHtml(r.author)}
-                            </span>
-                            <span class="text-[10px] text-slate-400">${escapeHtml(r.timestamp)}</span>
-                          </div>
-                          <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(r.text)}</p>
-                        </div>
-                      `
-                          )
-                          .join('')
-                  }
-                </div>
+              <!-- Remarks & Activity Log -->
+              <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">
+                  ${zh ? '備註及進度紀錄' : 'Remarks & Activity Log'}
+                </h4>
 
                 ${
                   canAddRemark
                     ? `
-                  <form id="add-remark-form" class="flex items-center gap-2">
+                  <form id="add-remark-form" class="flex items-center gap-2 mb-4">
                     <input
                       type="text"
                       id="new-remark-input"
                       value="${escapeHtml(state.newRemarkText)}"
-                      placeholder="${
-                        zh ? `以 ${escapeHtml(state.user.name)} 身份新增備註...` : `Add a remark as ${escapeHtml(state.user.name)}...`
-                      }"
-                      class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                      placeholder="${zh ? '新增備註或進度說明...' : 'Add a remark or update note...'}"
+                      class="flex-1 px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
                     />
                     <button
                       type="submit"
-                      class="px-4 py-2.5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-semibold transition cursor-pointer shrink-0"
-                    >
-                      ${zh ? '發佈' : 'Post'}
-                    </button>
+                      class="px-4 py-2 rounded-xl text-xs font-bold bg-[#C5A059] hover:bg-[#B38E47] text-white transition cursor-pointer shrink-0"
+                    >${zh ? '發送' : 'Post'}</button>
                   </form>
                 `
                     : ''
                 }
+
+                <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                  ${
+                    !item.remarks || item.remarks.length === 0
+                      ? `<p class="text-xs text-slate-400 italic">${zh ? '暫無備註。' : 'No remarks logged yet.'}</p>`
+                      : item.remarks
+                          .map(
+                            (r) => `
+                          <div class="p-3 rounded-xl bg-[#FBF9F5] border border-[#EFE9DC] text-xs">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                              <span class="font-bold text-slate-800">${escapeHtml(r.author)}</span>
+                              <span class="text-[10px] text-slate-400">${escapeHtml(r.timestamp)}</span>
+                            </div>
+                            <p class="text-slate-600 leading-relaxed">${escapeHtml(r.text)}</p>
+                          </div>
+                        `
+                          )
+                          .join('')
+                  }
+                </div>
               </div>
             </div>
           </div>
@@ -2415,38 +2338,43 @@
       }
 
       // =========================================================
-      // ASSIGNMENT VIEW (JOEY) — WITH PERSON-IN-CHARGE AUTO MAPPING
+      // ASSIGN / EDIT REPORT VIEW (JOEY)
       // =========================================================
       function renderAssignView() {
         const isEditing = Boolean(state.editingCaseId);
-
         return `
-          <div class="max-w-3xl mx-auto animate-fade-in">
-            <div class="bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden">
-              <div class="px-6 py-5 border-b border-[#EFE9DC] bg-[#FBF9F5]/80 flex items-center justify-between">
-                <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">
-                  ${isEditing ? 'Edit Assignment' : 'Assignment'}
-                </h2>
+          <div class="max-w-2xl mx-auto animate-fade-in">
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 sm:p-8 shadow-xs">
+              <div class="flex items-center justify-between gap-3 pb-5 border-b border-[#EFE9DC]">
+                <div>
+                  <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">
+                    ${isEditing ? 'Edit Report Assignment' : 'New Report Assignment'}
+                  </h2>
+                  <p class="text-xs text-slate-500 mt-1">
+                    Assign a new report case and set district, report types, and deadlines.
+                  </p>
+                </div>
                 ${
                   isEditing
                     ? `<button
                         type="button"
                         data-action="cancel-edit"
-                        class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-xl border border-[#E5DEC9] bg-white cursor-pointer"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#FBF9F5] text-slate-600 border border-[#E5DEC9] cursor-pointer"
                       >Cancel Edit</button>`
                     : ''
                 }
               </div>
 
-              <form id="assign-report-form" class="p-6 space-y-6">
+              <form id="assign-report-form" class="mt-6 space-y-5">
                 ${
                   state.form.error
-                    ? `<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                    ? `<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
                         ${escapeHtml(state.form.error)}
                       </div>`
                     : ''
                 }
 
+                <!-- Case No. & District -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
@@ -2456,44 +2384,45 @@
                       type="text"
                       id="form-case-no"
                       value="${escapeHtml(state.form.caseNo)}"
-                      placeholder="e.g. DS-2026-087"
-                      class="w-full px-4 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                      placeholder="e.g. DS-2026-086"
+                      class="w-full px-4 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
                     />
                   </div>
 
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
-                      Corresponding District <span class="text-rose-600">*</span>
+                      District <span class="text-rose-600">*</span>
                     </label>
                     <div class="grid grid-cols-3 gap-2.5">
-                      ${DISTRICTS.map(
-                        (d) => `
-                        <button
-                          type="button"
-                          data-action="select-form-district"
-                          data-district="${d}"
-                          class="py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                            state.form.district === d
-                              ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059] shadow-sm'
-                              : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9] hover:bg-white'
-                          }"
-                        >
-                          District ${d}
-                        </button>
-                      `
-                      ).join('')}
+                      ${DISTRICTS.map((dist) => {
+                        const active = state.form.district === dist;
+                        return `
+                          <button
+                            type="button"
+                            data-action="select-form-district"
+                            data-district="${dist}"
+                            class="py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                              active
+                                ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059] shadow-sm'
+                                : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9] hover:bg-white'
+                            }"
+                          >
+                            Dist. ${dist}
+                          </button>
+                        `;
+                      }).join('')}
                     </div>
                   </div>
                 </div>
 
-                <!-- Person-in-charge: Crystal, Karen, Kevin (Auto-assigned by District: A & C -> Crystal, B -> Karen) -->
+                <!-- Person-in-charge: Crystal, Karen, Kevin (Auto-assigned by District: RYT & RKT -> Karen, C -> Crystal) -->
                 <div>
                   <div class="flex items-center justify-between mb-2">
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
                       Person-in-charge <span class="text-rose-600">*</span>
                     </label>
                     <span class="text-[11px] text-[#8B6B2E] font-medium">
-                      Auto: District A &amp; C &rarr; Crystal · District B &rarr; Karen
+                      Auto: District RYT &amp; RKT &rarr; Karen · District C &rarr; Crystal
                     </span>
                   </div>
                   <div class="grid grid-cols-3 gap-2.5">
