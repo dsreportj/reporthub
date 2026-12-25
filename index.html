@@ -1138,6 +1138,14 @@
         return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
       }
 
+      function detectDistrictFromCaseNo(caseNo, fallbackDistrict) {
+        const match = String(caseNo || '').match(/[A-Za-z]+/);
+        if (match && match[0]) {
+          return normalizeDistrict(match[0].toUpperCase());
+        }
+        return normalizeDistrict(fallbackDistrict);
+      }
+
       function parseBatchAssignmentText(rawText) {
         const lines = String(rawText || '')
           .split(/\r?\n/)
@@ -1150,7 +1158,10 @@
           if (iso && !assignmentDateIso) {
             assignmentDateIso = iso;
           } else {
-            cases.push(line);
+            cases.push({
+              caseNo: line,
+              district: detectDistrictFromCaseNo(line, resolveDistrictFormValue())
+            });
           }
         }
         return { assignmentDateIso, cases };
@@ -1177,11 +1188,16 @@
         }
         const assignDate = parsed.assignmentDateIso || state.form.batchAssignmentDate || formatTodayDate();
         const internalDl = state.form.internalDeadline || assignDate;
-        const districtVal = resolveDistrictFormValue();
         const nowStr = formatNowTimestamp();
         const createdIds = [];
 
-        parsed.cases.forEach((caseNo, idx) => {
+        parsed.cases.forEach((entry, idx) => {
+          const caseNo = typeof entry === 'string' ? entry : entry.caseNo;
+          const districtVal =
+            typeof entry === 'string'
+              ? detectDistrictFromCaseNo(caseNo, resolveDistrictFormValue())
+              : entry.district || resolveDistrictFormValue();
+
           const newCase = {
             id: 'case-' + Date.now() + '-' + idx,
             caseNo,
@@ -3298,6 +3314,85 @@
         document.querySelectorAll('[data-action="toggle-remark-addressed"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             toggleRemarkAddressed(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
+          });
+        });
+
+        const assignForm = document.getElementById('assign-report-form');
+        if (assignForm) {
+          const batchTextEl = document.getElementById('form-batch-text');
+          if (batchTextEl) {
+            batchTextEl.addEventListener('input', (e) => {
+              state.form.batchText = e.target.value;
+              const statusEl = batchTextEl.closest('.space-y-2\\.5')?.querySelector('span.text-slate-600');
+              if (statusEl) {
+                const parsed = parseBatchAssignmentText(state.form.batchText);
+                statusEl.innerHTML =
+                  parsed.cases.length > 0
+                    ? `Detected <b>${parsed.cases.length}</b> case(s) · Date: <b>${escapeHtml(
+                        parsed.assignmentDateIso || state.form.batchAssignmentDate || 'Today'
+                      )}</b> · Districts: <b>${escapeHtml(
+                        Array.from(new Set(parsed.cases.map((x) => x.district))).join(', ')
+                      )}</b>`
+                    : 'Paste a batch to auto-detect date and cases.';
+              }
+            });
+          }
+
+          const caseNoEl = document.getElementById('form-case-no');
+          if (caseNoEl) {
+            caseNoEl.addEventListener('input', (e) => {
+              state.form.caseNo = e.target.value;
+            });
+          }
+
+          const customDistEl = document.getElementById('form-custom-district');
+          if (customDistEl) {
+            customDistEl.addEventListener('input', (e) => {
+              state.form.customDistrict = e.target.value;
+            });
+          }
+
+          const subDateEl = document.getElementById('form-submission-date');
+          if (subDateEl) {
+            subDateEl.addEventListener('change', (e) => {
+              state.form.submissionDate = e.target.value;
+            });
+          }
+
+          const remarkEl = document.getElementById('form-remark');
+          if (remarkEl) {
+            remarkEl.addEventListener('input', (e) => {
+              state.form.remark = e.target.value;
+            });
+          }
+
+          const urgentEl = document.getElementById('form-urgent-checkbox');
+          if (urgentEl) {
+            urgentEl.addEventListener('change', (e) => {
+              state.form.urgent = e.target.checked;
+              render();
+            });
+          }
+
+          const pendingEl = document.getElementById('form-pending-checkbox');
+          if (pendingEl) {
+            pendingEl.addEventListener('change', (e) => {
+              state.form.pending = e.target.checked;
+              render();
+            });
+          }
+
+          assignForm.addEventListener('submit', handleAssignSubmit);
+        }
+
+        document.querySelectorAll('[data-action="submit-batch-assign"]').forEach((btn) => {
+          btn.addEventListener('click', handleBatchAssignSubmit);
+        });
+
+        document.querySelectorAll('[data-action="select-form-district"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.form.district = btn.getAttribute('data-district');
+            render();
           });
         });
 
