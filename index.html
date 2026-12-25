@@ -3352,47 +3352,6 @@
           btn.addEventListener('click', () => deleteCase(btn.getAttribute('data-id')));
         });
 
-        document.querySelectorAll('[data-action="edit-case"]').forEach((btn) => {
-          btn.addEventListener('click', () => startEditCase(btn.getAttribute('data-id')));
-        });
-
-        document.querySelectorAll('[data-action="delete-case"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.confirmDeleteId = btn.getAttribute('data-id');
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="set-status"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            updateCaseStatus(btn.getAttribute('data-id'), btn.getAttribute('data-status'));
-          });
-        });
-
-        document.querySelectorAll('[data-action="toggle-case-pending"]').forEach((btn) => {
-          btn.addEventListener('click', () => toggleCasePending(btn.getAttribute('data-id')));
-        });
-
-        document.querySelectorAll('[data-action="toggle-case-lab-result"]').forEach((cb) => {
-          cb.addEventListener('change', () => toggleCaseLabResult(cb.getAttribute('data-id')));
-        });
-
-        document.querySelectorAll('[data-action="approve-submitted-finished"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            updateCaseStatus(btn.getAttribute('data-id'), 'Finished');
-          });
-        });
-
-        document.querySelectorAll('[data-action="toggle-star-submit"]').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const caseId = btn.getAttribute('data-id');
-            const item = state.cases.find((c) => c.id === caseId);
-            if (!item) return;
-            updateCaseStatus(caseId, item.status === 'Submitted' ? 'Assigned' : 'Submitted');
-          });
-        });
-
         document.querySelectorAll('[data-action="cancel-delete-case"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.confirmDeleteId = null;
@@ -3417,3 +3376,225 @@
         if (remarkForm) {
           const remarkInput = document.getElementById('new-remark-input');
           if (remarkInput) {
+            remarkInput.addEventListener('input', (e) => {
+              state.newRemarkText = e.target.value;
+            });
+          }
+          const reviewingCb = document.getElementById('new-remark-reviewing-checkbox');
+          if (reviewingCb) {
+            reviewingCb.addEventListener('change', (e) => {
+              state.newRemarkReviewing = e.target.checked;
+            });
+          }
+          remarkForm.addEventListener('submit', addRemarkToSelectedCase);
+        }
+
+        document.querySelectorAll('[data-action="edit-remark"]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-action="toggle-remark-addressed"]')) return;
+            startEditRemark(el.getAttribute('data-id'), el.getAttribute('data-remark-id'));
+          });
+        });
+
+        const editRemarkDt = document.getElementById('edit-remark-datetime');
+        if (editRemarkDt) {
+          editRemarkDt.addEventListener('change', (e) => {
+            state.editingRemarkTimestamp = e.target.value;
+          });
+        }
+
+        const editRemarkTxt = document.getElementById('edit-remark-text');
+        if (editRemarkTxt) {
+          editRemarkTxt.addEventListener('input', (e) => {
+            state.editingRemarkText = e.target.value;
+          });
+        }
+
+        document.querySelectorAll('[data-action="save-edit-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            saveEditedRemark(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
+          });
+        });
+
+        document.querySelectorAll('[data-action="cancel-edit-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.editingRemarkId = null;
+            state.editingRemarkText = '';
+            state.editingRemarkTimestamp = '';
+            state.confirmDeleteRemarkId = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="delete-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.confirmDeleteRemarkId = btn.getAttribute('data-remark-id');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="cancel-delete-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.confirmDeleteRemarkId = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="confirm-delete-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            deleteRemarkFromCase(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
+          });
+        });
+
+        document.querySelectorAll('[data-action="toggle-remark-addressed"]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleRemarkAddressed(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
+          });
+        });
+
+        const assignForm = document.getElementById('assign-report-form');
+        if (assignForm) {
+          const batchTextEl = document.getElementById('form-batch-text');
+          if (batchTextEl) {
+            batchTextEl.addEventListener('input', (e) => {
+              state.form.batchText = e.target.value;
+              const statusEl = batchTextEl.closest('.space-y-2\\.5')?.querySelector('span.text-slate-600');
+              if (statusEl) {
+                const parsed = parseBatchAssignmentText(state.form.batchText);
+                statusEl.innerHTML =
+                  parsed.cases.length > 0
+                    ? `Detected <b>${parsed.cases.length}</b> case(s) · Date: <b>${escapeHtml(
+                        parsed.assignmentDateIso || state.form.batchAssignmentDate || 'Today'
+                      )}</b> · Districts: <b>${escapeHtml(
+                        Array.from(new Set(parsed.cases.map((x) => x.district))).join(', ')
+                      )}</b>`
+                    : 'Paste a batch to auto-detect date and cases.';
+              }
+            });
+          }
+
+          const caseNoEl = document.getElementById('form-case-no');
+          if (caseNoEl) {
+            caseNoEl.addEventListener('input', (e) => {
+              state.form.caseNo = e.target.value;
+            });
+          }
+
+          const customDistEl = document.getElementById('form-custom-district');
+          if (customDistEl) {
+            customDistEl.addEventListener('input', (e) => {
+              state.form.customDistrict = e.target.value;
+            });
+          }
+
+          const subDateEl = document.getElementById('form-submission-date');
+          if (subDateEl) {
+            subDateEl.addEventListener('change', (e) => {
+              state.form.submissionDate = e.target.value;
+            });
+          }
+
+          const remarkEl = document.getElementById('form-remark');
+          if (remarkEl) {
+            remarkEl.addEventListener('input', (e) => {
+              state.form.remark = e.target.value;
+            });
+          }
+
+          const urgentEl = document.getElementById('form-urgent-checkbox');
+          if (urgentEl) {
+            urgentEl.addEventListener('change', (e) => {
+              state.form.urgent = e.target.checked;
+              render();
+            });
+          }
+
+          const pendingEl = document.getElementById('form-pending-checkbox');
+          if (pendingEl) {
+            pendingEl.addEventListener('change', (e) => {
+              state.form.pending = e.target.checked;
+              render();
+            });
+          }
+
+          assignForm.addEventListener('submit', handleAssignSubmit);
+        }
+
+        document.querySelectorAll('[data-action="submit-batch-assign"]').forEach((btn) => {
+          btn.addEventListener('click', handleBatchAssignSubmit);
+        });
+
+        document.querySelectorAll('[data-action="select-form-district"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.form.district = btn.getAttribute('data-district');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="select-form-person"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.form.personInCharge = btn.getAttribute('data-person');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="toggle-form-type"]').forEach((btn) => {
+          btn.addEventListener('click', () => toggleFormReportType(btn.getAttribute('data-type')));
+        });
+
+        document.querySelectorAll('[data-action="cancel-edit"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.editingCaseId = null;
+            state.activeTab = 'current';
+            render();
+          });
+        });
+
+        const summarySelect = document.getElementById('summary-month-select');
+        if (summarySelect) {
+          summarySelect.addEventListener('change', (e) => {
+            state.summaryMonth = e.target.value;
+            render();
+          });
+        }
+
+        document.querySelectorAll('[data-action="export-summary-excel"]').forEach((btn) => {
+          btn.addEventListener('click', exportMonthlySummaryToExcel);
+        });
+
+        const financeSelect = document.getElementById('finance-month-select');
+        if (financeSelect) {
+          financeSelect.addEventListener('change', (e) => {
+            state.financeMonth = e.target.value;
+            render();
+          });
+        }
+
+        document.querySelectorAll('[data-action="filter-joey-finance"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.joeyFinanceBucket = btn.getAttribute('data-bucket');
+            render();
+          });
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        if (state.previewMode === 'auto') render();
+      });
+
+      function startFirebaseSync() {
+        if (window.ReportHubFirebase && typeof window.ReportHubFirebase.init === 'function') {
+          window.ReportHubFirebase.init();
+        }
+      }
+
+      window.addEventListener('reporthub-firebase-ready', startFirebaseSync);
+
+      loadState();
+      render();
+      startFirebaseSync();
+    })();
+  </script>
+</body>
+</html>
