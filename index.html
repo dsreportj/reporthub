@@ -607,6 +607,14 @@
           const bGroup = getStatusGroupOrder(b.status);
           if (aGroup !== bGroup) return aGroup - bGroup;
 
+          const aHasOrder = typeof a.manualOrder === 'number';
+          const bHasOrder = typeof b.manualOrder === 'number';
+          if (aHasOrder && bHasOrder && a.manualOrder !== b.manualOrder) {
+            return a.manualOrder - b.manualOrder;
+          }
+          if (aHasOrder && !bHasOrder) return -1;
+          if (!aHasOrder && bHasOrder) return 1;
+
           if (aGroup === 0) {
             const aUrg = a.urgent ? 0 : 1;
             const bUrg = b.urgent ? 0 : 1;
@@ -1730,11 +1738,24 @@
 
                         return `
                           <div
+                            draggable="true"
                             data-action="select-case"
+                            data-drag-case-id="${c.id}"
                             data-id="${c.id}"
-                            class="p-4 rounded-2xl bg-white border border-[#E5DEC9] hover:border-[#C5A059] shadow-xs transition cursor-pointer flex items-center justify-between gap-3"
+                            class="p-4 rounded-2xl bg-white border border-[#E5DEC9] hover:border-[#C5A059] shadow-xs transition cursor-grab active:cursor-grabbing flex items-center justify-between gap-3"
                           >
-                            <div class="min-w-0 space-y-1.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                              <span class="text-slate-300 hover:text-[#9A7732] shrink-0 select-none" title="Drag to reorder">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                  <circle cx="9" cy="6" r="1.5"></circle>
+                                  <circle cx="15" cy="6" r="1.5"></circle>
+                                  <circle cx="9" cy="12" r="1.5"></circle>
+                                  <circle cx="15" cy="12" r="1.5"></circle>
+                                  <circle cx="9" cy="18" r="1.5"></circle>
+                                  <circle cx="15" cy="18" r="1.5"></circle>
+                                </svg>
+                              </span>
+                              <div class="min-w-0 space-y-1.5">
                               <div class="flex items-center gap-2 flex-wrap">
                                 <span class="text-sm font-bold text-slate-800">${escapeHtml(c.caseNo)}</span>
                               </div>
@@ -1760,6 +1781,7 @@
                                       `<span class="px-2 py-0.5 rounded bg-[#FBF9F5] text-slate-700 border border-[#E5DEC9] text-[10px] font-bold">${escapeHtml(t)}</span>`
                                   )
                                   .join('')}
+                              </div>
                               </div>
                             </div>
                             <button
@@ -2099,7 +2121,15 @@
 
                 <div class="p-3.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9]">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Submission Date</span>
-                  <div class="mt-1 font-bold text-slate-800">${escapeHtml(subDate || '—')}</div>
+                  <div class="mt-1 flex items-center gap-2">
+                    <input
+                      type="date"
+                      data-action="update-submission-date"
+                      data-id="${item.id}"
+                      value="${escapeHtml(subDate || '')}"
+                      class="w-full px-2.5 py-1 rounded-lg bg-white border border-[#E5DEC9] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#C5A059]"
+                    />
+                  </div>
                   <div class="text-[10px] text-slate-400 mt-1">${subDate ? 'Date turned Submitted' : 'Pending submission'}</div>
                 </div>
               </div>
@@ -3167,56 +3197,57 @@
           });
         });
 
-        document.querySelectorAll('[data-action="toggle-star-submit"]').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const caseId = btn.getAttribute('data-id');
-            const item = state.cases.find((c) => c.id === caseId);
-            if (!item || !state.user || state.user.id !== 'Joey') return;
+        let draggedCaseId = null;
+        document.querySelectorAll('[data-drag-case-id]').forEach((card) => {
+          card.addEventListener('dragstart', (e) => {
+            draggedCaseId = card.getAttribute('data-drag-case-id');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedCaseId);
+            card.classList.add('opacity-50', 'ring-2', 'ring-[#C5A059]');
+          });
 
-            const isLighted = (isCaseUnderReview(item) || Boolean(item.urgent)) && !isCaseStarDimmed(item);
-            if (isLighted || item.status === 'Assigned' || item.status === 'Progress' || item.status === 'Reviewing') {
-              const oldStatus = item.status;
-              item.status = 'Submitted';
-              item.urgent = false;
-              item.reviewingActive = false;
-              item.submissionDate = formatTodayDate();
-              item.updatedAt = formatNowTimestamp();
-              item.remarks.unshift({
-                id: 'rem-' + Date.now(),
-                author: state.user.name,
-                text: `Status updated from ${oldStatus} to Submitted via star.`,
-                timestamp: item.updatedAt
-              });
-              saveCases();
-              showToast(`${item.caseNo} → Submitted`);
+          card.addEventListener('dragend', () => {
+            draggedCaseId = null;
+            document.querySelectorAll('[data-drag-case-id]').forEach((c) => {
+              c.classList.remove('opacity-50', 'ring-2', 'ring-[#C5A059]', 'border-t-2', 'border-t-[#9A7732]');
+            });
+          });
+
+          card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const targetId = card.getAttribute('data-drag-case-id');
+            if (draggedCaseId && targetId !== draggedCaseId) {
+              card.classList.add('border-t-2', 'border-t-[#9A7732]');
             }
           });
-        });
 
-        document.querySelectorAll('[data-action="set-status"]').forEach((btn) => {
-          btn.addEventListener('click', () => updateCaseStatus(btn.getAttribute('data-id'), btn.getAttribute('data-status')));
-        });
+          card.addEventListener('dragleave', () => {
+            card.classList.remove('border-t-2', 'border-t-[#9A7732]');
+          });
 
-        document.querySelectorAll('[data-action="toggle-case-pending"]').forEach((btn) => {
-          btn.addEventListener('click', () => toggleCasePending(btn.getAttribute('data-id')));
-        });
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            card.classList.remove('border-t-2', 'border-t-[#9A7732]');
+            const targetId = card.getAttribute('data-drag-case-id');
+            const sourceId = draggedCaseId || e.dataTransfer.getData('text/plain');
+            if (!sourceId || !targetId || sourceId === targetId) return;
 
-        document.querySelectorAll('[data-action="toggle-case-lab-result"]').forEach((cb) => {
-          cb.addEventListener('change', () => toggleCaseLabResult(cb.getAttribute('data-id')));
-        });
+            const currentOrdered = getSortedCases(state.cases.filter((c) => isCurrentCase(c)));
+            const fromIdx = currentOrdered.findIndex((c) => c.id === sourceId);
+            const toIdx = currentOrdered.findIndex((c) => c.id === targetId);
+            if (fromIdx === -1 || toIdx === -1) return;
 
-        document.querySelectorAll('[data-action="approve-submitted-finished"]').forEach((btn) => {
-          btn.addEventListener('click', () => markSubmittedAsAllOkFinished(btn.getAttribute('data-id')));
-        });
+            const [moved] = currentOrdered.splice(fromIdx, 1);
+            currentOrdered.splice(toIdx, 0, moved);
 
-        document.querySelectorAll('[data-action="edit-case"]').forEach((btn) => {
-          btn.addEventListener('click', () => startEditCase(btn.getAttribute('data-id')));
-        });
+            currentOrdered.forEach((c, idx) => {
+              const real = state.cases.find((x) => x.id === c.id);
+              if (real) real.manualOrder = idx;
+            });
 
-        document.querySelectorAll('[data-action="delete-case"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.confirmDeleteId = btn.getAttribute('data-id');
+            saveCases();
+            showToast('Sequence updated');
             render();
           });
         });
