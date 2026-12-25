@@ -299,6 +299,7 @@
         editingRemarkId: null,
         editingRemarkText: '',
         editingRemarkTimestamp: '',
+        editingSubmissionDateCaseId: null,
         confirmDeleteRemarkId: null,
         confirmDeleteId: null,
         editingCaseId: null,
@@ -342,7 +343,7 @@
         const d = String(district).trim().toUpperCase();
         if (d === 'A' || d === 'C' || d === 'RYT') return 'RYT';
         if (d === 'B' || d === 'RKT') return 'RKT';
-        if (d === 'SSP') return 'SSP';
+        if (d === 'SSP' || d === 'RSSP') return 'SSP';
         return String(district).trim();
       }
 
@@ -828,7 +829,7 @@
         item.updatedAt = formatNowTimestamp();
 
         if (newStatus === 'Submitted' || (newStatus === 'Finished' && !item.submissionDate)) {
-          item.submissionDate = formatTodayDate();
+          item.submissionDate = formatNowTimestamp();
         }
 
         item.remarks.unshift({
@@ -1032,6 +1033,10 @@
       }
 
       function detectDistrictFromCaseNo(caseNo, fallbackDistrict) {
+        const trimmed = String(caseNo || '').trim().toUpperCase();
+        if (trimmed.startsWith('RSSP-')) {
+          return 'SSP';
+        }
         const match = String(caseNo || '').match(/[A-Za-z]+/);
         if (match && match[0]) {
           return normalizeDistrict(match[0].toUpperCase());
@@ -1083,6 +1088,7 @@
         const internalDl = state.form.internalDeadline || assignDate;
         const nowStr = formatNowTimestamp();
         const createdIds = [];
+        const newCases = [];
 
         parsed.cases.forEach((entry, idx) => {
           const caseNo = typeof entry === 'string' ? entry : entry.caseNo;
@@ -1117,8 +1123,18 @@
                 ]
               : []
           };
-          state.cases.unshift(newCase);
+          newCases.push(newCase);
           createdIds.push(newCase.id);
+        });
+
+        state.cases.unshift(...newCases);
+        newCases.forEach((c, idx) => {
+          c.manualOrder = idx;
+        });
+        state.cases.forEach((c) => {
+          if (!newCases.includes(c) && typeof c.manualOrder === 'number') {
+            c.manualOrder += newCases.length;
+          }
         });
 
         state.selectedCaseId = createdIds[0] || state.selectedCaseId;
@@ -2121,16 +2137,44 @@
 
                 <div class="p-3.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9]">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Submission Date</span>
-                  <div class="mt-1 flex items-center gap-2">
-                    <input
-                      type="date"
-                      data-action="update-submission-date"
-                      data-id="${item.id}"
-                      value="${escapeHtml(subDate || '')}"
-                      class="w-full px-2.5 py-1 rounded-lg bg-white border border-[#E5DEC9] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#C5A059]"
-                    />
-                  </div>
-                  <div class="text-[10px] text-slate-400 mt-1">${subDate ? 'Date turned Submitted' : 'Pending submission'}</div>
+                  ${
+                    state.editingSubmissionDateCaseId === item.id
+                      ? `<div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                          <input
+                            type="datetime-local"
+                            id="inline-submission-datetime-input"
+                            data-action="update-submission-date"
+                            data-id="${item.id}"
+                            value="${escapeHtml(toDateTimeLocalValue(subDate))}"
+                            class="flex-1 min-w-[160px] px-2.5 py-1 rounded-lg bg-white border border-[#C5A059] text-xs font-bold text-slate-800 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            data-action="save-inline-submission-date"
+                            data-id="${item.id}"
+                            class="px-2.5 py-1 rounded-lg bg-[#C5A059] hover:bg-[#B38E47] text-white text-[11px] font-bold cursor-pointer"
+                          >Save</button>
+                          <button
+                            type="button"
+                            data-action="cancel-inline-submission-date"
+                            class="px-2 py-1 rounded-lg bg-white border border-[#E5DEC9] text-slate-600 text-[11px] font-semibold cursor-pointer"
+                          >Cancel</button>
+                        </div>`
+                      : `<button
+                          type="button"
+                          data-action="start-edit-submission-date"
+                          data-id="${item.id}"
+                          title="Click to edit submission date and time"
+                          class="mt-1 w-full text-left font-bold text-slate-800 hover:text-[#8B6B2E] hover:underline transition cursor-pointer"
+                        >${escapeHtml(subDate || '—')}</button>`
+                  }
+                  <div class="text-[10px] text-slate-400 mt-1">${
+                    state.editingSubmissionDateCaseId === item.id
+                      ? 'Set date & time, then click Save'
+                      : subDate
+                      ? 'Click date above to edit'
+                      : 'Auto-set when status becomes Submitted'
+                  }</div>
                 </div>
               </div>
 
@@ -3070,16 +3114,16 @@
         }
 
         app.innerHTML = `
-          <div class="min-h-screen flex flex-col bg-[#FBF9F5] ${mobile ? 'pb-24' : ''}">
+          <div class="min-h-screen flex flex-col bg-[#FBF9F5] ${mobile ? 'pb-20' : ''}">
             ${renderPreviewSwitcher()}
             ${renderNavbar(mobile)}
-            <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 md:px-8 py-6">
+            <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-4 md:px-8 py-5 sm:py-6">
               ${mainContent}
             </main>
             ${mobile ? renderMobileBottomNav() : ''}
             ${
               state.toast
-                ? `<div class="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-50 px-4 py-2.5 rounded-xl bg-white border border-[#C5A059] text-slate-800 text-xs font-semibold shadow-lg animate-fade-in">
+                ? `<div class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-white border border-[#C5A059] text-slate-800 text-xs font-semibold shadow-lg animate-fade-in">
                     ${escapeHtml(state.toast)}
                   </div>`
                 : ''
@@ -3102,6 +3146,58 @@
             state.loginError = '';
             state.loginShake = false;
             render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="start-edit-submission-date"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.editingSubmissionDateCaseId = btn.getAttribute('data-id');
+            render();
+            setTimeout(() => {
+              const inp = document.getElementById('inline-submission-datetime-input');
+              if (inp) inp.focus();
+            }, 20);
+          });
+        });
+
+        document.querySelectorAll('[data-action="save-inline-submission-date"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const caseId = btn.getAttribute('data-id');
+            const item = state.cases.find((c) => c.id === caseId);
+            const inp = document.getElementById('inline-submission-datetime-input');
+            if (item && inp) {
+              item.submissionDate = inp.value ? inp.value.replace('T', ' ') : '';
+              item.updatedAt = formatNowTimestamp();
+              saveCases();
+              showToast(`${item.caseNo} submission date updated`);
+            }
+            state.editingSubmissionDateCaseId = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="cancel-inline-submission-date"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.editingSubmissionDateCaseId = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="update-submission-date"]').forEach((input) => {
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const caseId = input.getAttribute('data-id');
+              const item = state.cases.find((c) => c.id === caseId);
+              if (item) {
+                item.submissionDate = e.target.value ? e.target.value.replace('T', ' ') : '';
+                item.updatedAt = formatNowTimestamp();
+                saveCases();
+                showToast(`${item.caseNo} submission date updated`);
+              }
+              state.editingSubmissionDateCaseId = null;
+              render();
+            }
           });
         });
 
@@ -3256,9 +3352,63 @@
           btn.addEventListener('click', () => deleteCase(btn.getAttribute('data-id')));
         });
 
+        document.querySelectorAll('[data-action="edit-case"]').forEach((btn) => {
+          btn.addEventListener('click', () => startEditCase(btn.getAttribute('data-id')));
+        });
+
+        document.querySelectorAll('[data-action="delete-case"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.confirmDeleteId = btn.getAttribute('data-id');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="set-status"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            updateCaseStatus(btn.getAttribute('data-id'), btn.getAttribute('data-status'));
+          });
+        });
+
+        document.querySelectorAll('[data-action="toggle-case-pending"]').forEach((btn) => {
+          btn.addEventListener('click', () => toggleCasePending(btn.getAttribute('data-id')));
+        });
+
+        document.querySelectorAll('[data-action="toggle-case-lab-result"]').forEach((cb) => {
+          cb.addEventListener('change', () => toggleCaseLabResult(cb.getAttribute('data-id')));
+        });
+
+        document.querySelectorAll('[data-action="approve-submitted-finished"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            updateCaseStatus(btn.getAttribute('data-id'), 'Finished');
+          });
+        });
+
+        document.querySelectorAll('[data-action="toggle-star-submit"]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const caseId = btn.getAttribute('data-id');
+            const item = state.cases.find((c) => c.id === caseId);
+            if (!item) return;
+            updateCaseStatus(caseId, item.status === 'Submitted' ? 'Assigned' : 'Submitted');
+          });
+        });
+
         document.querySelectorAll('[data-action="cancel-delete-case"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.confirmDeleteId = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="update-submission-date"]').forEach((input) => {
+          input.addEventListener('change', (e) => {
+            const caseId = input.getAttribute('data-id');
+            const item = state.cases.find((c) => c.id === caseId);
+            if (!item) return;
+            item.submissionDate = e.target.value || '';
+            item.updatedAt = formatNowTimestamp();
+            saveCases();
+            showToast(`${item.caseNo} submission date updated`);
             render();
           });
         });
@@ -3267,225 +3417,3 @@
         if (remarkForm) {
           const remarkInput = document.getElementById('new-remark-input');
           if (remarkInput) {
-            remarkInput.addEventListener('input', (e) => {
-              state.newRemarkText = e.target.value;
-            });
-          }
-          const reviewingCb = document.getElementById('new-remark-reviewing-checkbox');
-          if (reviewingCb) {
-            reviewingCb.addEventListener('change', (e) => {
-              state.newRemarkReviewing = e.target.checked;
-            });
-          }
-          remarkForm.addEventListener('submit', addRemarkToSelectedCase);
-        }
-
-        document.querySelectorAll('[data-action="edit-remark"]').forEach((el) => {
-          el.addEventListener('click', (e) => {
-            if (e.target.closest('[data-action="toggle-remark-addressed"]')) return;
-            startEditRemark(el.getAttribute('data-id'), el.getAttribute('data-remark-id'));
-          });
-        });
-
-        const editRemarkDt = document.getElementById('edit-remark-datetime');
-        if (editRemarkDt) {
-          editRemarkDt.addEventListener('change', (e) => {
-            state.editingRemarkTimestamp = e.target.value;
-          });
-        }
-
-        const editRemarkTxt = document.getElementById('edit-remark-text');
-        if (editRemarkTxt) {
-          editRemarkTxt.addEventListener('input', (e) => {
-            state.editingRemarkText = e.target.value;
-          });
-        }
-
-        document.querySelectorAll('[data-action="save-edit-remark"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            saveEditedRemark(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
-          });
-        });
-
-        document.querySelectorAll('[data-action="cancel-edit-remark"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.editingRemarkId = null;
-            state.editingRemarkText = '';
-            state.editingRemarkTimestamp = '';
-            state.confirmDeleteRemarkId = null;
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="delete-remark"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.confirmDeleteRemarkId = btn.getAttribute('data-remark-id');
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="cancel-delete-remark"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.confirmDeleteRemarkId = null;
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="confirm-delete-remark"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            deleteRemarkFromCase(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
-          });
-        });
-
-        document.querySelectorAll('[data-action="toggle-remark-addressed"]').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleRemarkAddressed(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
-          });
-        });
-
-        const assignForm = document.getElementById('assign-report-form');
-        if (assignForm) {
-          const batchTextEl = document.getElementById('form-batch-text');
-          if (batchTextEl) {
-            batchTextEl.addEventListener('input', (e) => {
-              state.form.batchText = e.target.value;
-              const statusEl = batchTextEl.closest('.space-y-2\\.5')?.querySelector('span.text-slate-600');
-              if (statusEl) {
-                const parsed = parseBatchAssignmentText(state.form.batchText);
-                statusEl.innerHTML =
-                  parsed.cases.length > 0
-                    ? `Detected <b>${parsed.cases.length}</b> case(s) · Date: <b>${escapeHtml(
-                        parsed.assignmentDateIso || state.form.batchAssignmentDate || 'Today'
-                      )}</b> · Districts: <b>${escapeHtml(
-                        Array.from(new Set(parsed.cases.map((x) => x.district))).join(', ')
-                      )}</b>`
-                    : 'Paste a batch to auto-detect date and cases.';
-              }
-            });
-          }
-
-          const caseNoEl = document.getElementById('form-case-no');
-          if (caseNoEl) {
-            caseNoEl.addEventListener('input', (e) => {
-              state.form.caseNo = e.target.value;
-            });
-          }
-
-          const customDistEl = document.getElementById('form-custom-district');
-          if (customDistEl) {
-            customDistEl.addEventListener('input', (e) => {
-              state.form.customDistrict = e.target.value;
-            });
-          }
-
-          const subDateEl = document.getElementById('form-submission-date');
-          if (subDateEl) {
-            subDateEl.addEventListener('change', (e) => {
-              state.form.submissionDate = e.target.value;
-            });
-          }
-
-          const remarkEl = document.getElementById('form-remark');
-          if (remarkEl) {
-            remarkEl.addEventListener('input', (e) => {
-              state.form.remark = e.target.value;
-            });
-          }
-
-          const urgentEl = document.getElementById('form-urgent-checkbox');
-          if (urgentEl) {
-            urgentEl.addEventListener('change', (e) => {
-              state.form.urgent = e.target.checked;
-              render();
-            });
-          }
-
-          const pendingEl = document.getElementById('form-pending-checkbox');
-          if (pendingEl) {
-            pendingEl.addEventListener('change', (e) => {
-              state.form.pending = e.target.checked;
-              render();
-            });
-          }
-
-          assignForm.addEventListener('submit', handleAssignSubmit);
-        }
-
-        document.querySelectorAll('[data-action="submit-batch-assign"]').forEach((btn) => {
-          btn.addEventListener('click', handleBatchAssignSubmit);
-        });
-
-        document.querySelectorAll('[data-action="select-form-district"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.form.district = btn.getAttribute('data-district');
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="select-form-person"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.form.personInCharge = btn.getAttribute('data-person');
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="toggle-form-type"]').forEach((btn) => {
-          btn.addEventListener('click', () => toggleFormReportType(btn.getAttribute('data-type')));
-        });
-
-        document.querySelectorAll('[data-action="cancel-edit"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.editingCaseId = null;
-            state.activeTab = 'current';
-            render();
-          });
-        });
-
-        const summarySelect = document.getElementById('summary-month-select');
-        if (summarySelect) {
-          summarySelect.addEventListener('change', (e) => {
-            state.summaryMonth = e.target.value;
-            render();
-          });
-        }
-
-        document.querySelectorAll('[data-action="export-summary-excel"]').forEach((btn) => {
-          btn.addEventListener('click', exportMonthlySummaryToExcel);
-        });
-
-        const financeSelect = document.getElementById('finance-month-select');
-        if (financeSelect) {
-          financeSelect.addEventListener('change', (e) => {
-            state.financeMonth = e.target.value;
-            render();
-          });
-        }
-
-        document.querySelectorAll('[data-action="filter-joey-finance"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.joeyFinanceBucket = btn.getAttribute('data-bucket');
-            render();
-          });
-        });
-      }
-
-      window.addEventListener('resize', () => {
-        if (state.previewMode === 'auto') render();
-      });
-
-      function startFirebaseSync() {
-        if (window.ReportHubFirebase && typeof window.ReportHubFirebase.init === 'function') {
-          window.ReportHubFirebase.init();
-        }
-      }
-
-      window.addEventListener('reporthub-firebase-ready', startFirebaseSync);
-
-      loadState();
-      render();
-      startFirebaseSync();
-    })();
-  </script>
-</body>
-</html>
