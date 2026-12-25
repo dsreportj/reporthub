@@ -271,176 +271,7 @@
         }
       };
 
-      const INITIAL_CASES = [
-        {
-          id: 'case-101',
-          caseNo: 'DS-2026-081',
-          district: 'RYT',
-          personInCharge: 'Karen',
-          types: ['PT', 'MT'],
-          status: 'Submitted',
-          urgent: true,
-          pending: false,
-          internalDeadline: '2026-12-10',
-          externalDeadline: '2026-12-16',
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-05',
-          submissionDate: '2026-12-10',
-          updatedAt: '2026-12-10 14:20',
-          remarks: [
-            {
-              id: 'r-1',
-              author: 'Joey',
-              text: 'Urgent priority report for District RYT. Aerial flight data verified and submitted.',
-              timestamp: '2026-12-10 14:20'
-            }
-          ]
-        },
-        {
-          id: 'case-102',
-          caseNo: 'DS-2026-082',
-          district: 'RKT',
-          personInCharge: 'Karen',
-          types: ['PT'],
-          status: 'Progress',
-          urgent: true,
-          pending: false,
-          internalDeadline: '2026-12-12',
-          externalDeadline: '2026-12-18',
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-06',
-          submissionDate: '',
-          updatedAt: '2026-12-11 09:40',
-          remarks: [
-            {
-              id: 'r-2',
-              author: 'Joey',
-              text: 'Compiling PT elevation tables for District RKT.',
-              timestamp: '2026-12-11 09:40'
-            }
-          ]
-        },
-        {
-          id: 'case-103',
-          caseNo: 'DS-2026-083',
-          district: 'RYT',
-          personInCharge: 'Karen',
-          types: ['MT'],
-          status: 'Progress',
-          urgent: false,
-          pending: true,
-          internalDeadline: '2026-12-09',
-          externalDeadline: '2026-12-14',
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-04',
-          submissionDate: '',
-          updatedAt: '2026-12-09 16:05',
-          remarks: [
-            {
-              id: 'r-3',
-              author: 'Joey',
-              text: 'Marked as Hold while awaiting supplementary site boundary coordinates.',
-              timestamp: '2026-12-09 16:05'
-            }
-          ]
-        },
-        {
-          id: 'case-104',
-          caseNo: 'DS-2026-084',
-          district: 'SSP',
-          personInCharge: 'Karen',
-          types: ['MT'],
-          status: 'Reviewing',
-          urgent: false,
-          pending: false,
-          internalDeadline: '2026-12-13',
-          externalDeadline: '2026-12-20',
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-07',
-          submissionDate: '2026-12-10',
-          updatedAt: '2026-12-11 11:15',
-          remarks: [
-            {
-              id: 'r-4',
-              author: 'Joey',
-              text: 'Mistakes Found: Please update Section 3.2 elevation datum reference and re-export.',
-              timestamp: '2026-12-11 11:15'
-            }
-          ]
-        },
-        {
-          id: 'case-105',
-          caseNo: 'DS-2026-085',
-          district: 'RKT',
-          personInCharge: 'Crystal',
-          types: ['PT'],
-          status: 'Assigned',
-          urgent: false,
-          pending: false,
-          internalDeadline: '2026-12-15',
-          externalDeadline: '2026-12-22',
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-11',
-          submissionDate: '',
-          updatedAt: '2026-12-11 10:00',
-          remarks: [
-            {
-              id: 'r-5',
-              author: 'Joey',
-              text: 'Initial dataset received from Drone Space.',
-              timestamp: '2026-12-11 10:00'
-            }
-          ]
-        },
-        {
-          id: 'case-106',
-          caseNo: 'DS-2026-079',
-          district: 'RKT',
-          personInCharge: 'Karen',
-          types: ['MT'],
-          status: 'Finished',
-          urgent: false,
-          pending: false,
-          internalDeadline: '2026-11-26',
-          externalDeadline: '2026-11-30',
-          assignedMonth: '2026-11',
-          assignmentDate: '2026-11-20',
-          submissionDate: '2026-11-27',
-          updatedAt: '2026-11-27 17:45',
-          remarks: [
-            {
-              id: 'r-6',
-              author: 'Joey',
-              text: 'All checks passed and final deliverables archived.',
-              timestamp: '2026-11-27 17:45'
-            }
-          ]
-        },
-        {
-          id: 'case-107',
-          caseNo: 'DS-2026-074',
-          district: 'RYT',
-          personInCharge: 'Karen',
-          types: ['PT', 'MT'],
-          status: 'Finished',
-          urgent: false,
-          pending: false,
-          internalDeadline: '2026-10-24',
-          externalDeadline: '2026-10-29',
-          assignedMonth: '2026-10',
-          assignmentDate: '2026-10-18',
-          submissionDate: '2026-10-25',
-          updatedAt: '2026-10-25 15:10',
-          remarks: [
-            {
-              id: 'r-7',
-              author: 'Joey',
-              text: 'Completed and signed off.',
-              timestamp: '2026-10-25 15:10'
-            }
-          ]
-        }
-      ];
+      const INITIAL_CASES = [];
 
       // =========================================================
       // APPLICATION STATE
@@ -465,6 +296,10 @@
         newRemarkText: '',
         newRemarkTimestamp: '',
         newRemarkReviewing: false,
+        editingRemarkId: null,
+        editingRemarkText: '',
+        editingRemarkTimestamp: '',
+        confirmDeleteRemarkId: null,
         confirmDeleteId: null,
         editingCaseId: null,
         summaryMonth: 'ALL',
@@ -552,9 +387,9 @@
           const savedCases = localStorage.getItem(STORAGE_KEY);
           if (savedCases) {
             const parsed = JSON.parse(savedCases);
-            state.cases = Array.isArray(parsed) && parsed.length > 0 ? parsed : JSON.parse(JSON.stringify(INITIAL_CASES));
+            state.cases = Array.isArray(parsed) ? parsed : [];
           } else {
-            state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
+            state.cases = [];
           }
 
           state.cases = state.cases.map((c) => {
@@ -569,7 +404,7 @@
             };
           });
         } catch (err) {
-          state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
+          state.cases = [];
         }
 
         try {
@@ -652,7 +487,7 @@
         try {
           if (typeof remote.casesJson === 'string') {
             const parsedCases = JSON.parse(remote.casesJson);
-            if (Array.isArray(parsedCases) && parsedCases.length > 0) {
+            if (Array.isArray(parsedCases)) {
               state.cases = parsedCases.map((c) => {
                 const cleanedTypes = (c.types || []).filter((t) => t === 'PT' || t === 'MT');
                 const normDist = normalizeDistrict(c.district);
@@ -1034,15 +869,13 @@
         if (!txt) return;
 
         const isReviewing = Boolean(state.newRemarkReviewing);
-        const chosenTs = state.newRemarkTimestamp
-          ? state.newRemarkTimestamp.replace('T', ' ')
-          : formatNowTimestamp();
-        item.updatedAt = formatNowTimestamp();
+        const nowTs = formatNowTimestamp();
+        item.updatedAt = nowTs;
         item.remarks.unshift({
           id: 'rem-' + Date.now(),
           author: state.user.name,
           text: txt,
-          timestamp: chosenTs,
+          timestamp: nowTs,
           reviewing: isReviewing,
           addressed: false
         });
@@ -1056,10 +889,62 @@
         }
 
         state.newRemarkText = '';
-        state.newRemarkTimestamp = formatNowDateTimeLocal();
+        state.newRemarkTimestamp = '';
         state.newRemarkReviewing = false;
         saveCases();
         render();
+      }
+
+      function toDateTimeLocalValue(ts) {
+        if (!ts) return formatNowDateTimeLocal();
+        const normalized = String(ts).trim().replace(' ', 'T');
+        return normalized.length >= 16 ? normalized.slice(0, 16) : formatNowDateTimeLocal();
+      }
+
+      function startEditRemark(caseId, remarkId) {
+        const item = state.cases.find((c) => c.id === caseId);
+        if (!item || !Array.isArray(item.remarks)) return;
+        const rem = item.remarks.find((r) => r.id === remarkId);
+        if (!rem) return;
+        state.editingRemarkId = remarkId;
+        state.editingRemarkText = rem.text || '';
+        state.editingRemarkTimestamp = toDateTimeLocalValue(rem.timestamp);
+        state.confirmDeleteRemarkId = null;
+        render();
+      }
+
+      function saveEditedRemark(caseId, remarkId) {
+        const item = state.cases.find((c) => c.id === caseId);
+        if (!item || !Array.isArray(item.remarks)) return;
+        const rem = item.remarks.find((r) => r.id === remarkId);
+        if (!rem) return;
+        const newText = state.editingRemarkText.trim();
+        if (!newText) return;
+        rem.text = newText;
+        if (state.editingRemarkTimestamp) {
+          rem.timestamp = state.editingRemarkTimestamp.replace('T', ' ');
+        }
+        item.updatedAt = formatNowTimestamp();
+        state.editingRemarkId = null;
+        state.editingRemarkText = '';
+        state.editingRemarkTimestamp = '';
+        state.confirmDeleteRemarkId = null;
+        saveCases();
+        showToast('Remark updated');
+      }
+
+      function deleteRemarkFromCase(caseId, remarkId) {
+        const item = state.cases.find((c) => c.id === caseId);
+        if (!item || !Array.isArray(item.remarks)) return;
+        const idx = item.remarks.findIndex((r) => r.id === remarkId);
+        if (idx === -1) return;
+        item.remarks.splice(idx, 1);
+        item.reviewingActive = item.remarks.some((r) => r.reviewing && !r.addressed);
+        item.updatedAt = formatNowTimestamp();
+        state.editingRemarkId = null;
+        state.confirmDeleteRemarkId = null;
+        saveCases();
+        showToast('Remark deleted');
       }
 
       function toggleRemarkAddressed(caseId, remarkId) {
@@ -2130,7 +2015,6 @@
         const hasSubmitted = Boolean(item.submissionDate) || isCompletedOrSubmitted || item.status === 'Reviewing';
         const subDate = hasSubmitted ? getCaseSubmissionDate(item) : '';
         const pic = item.personInCharge || 'Karen';
-        const remarkTimestampValue = state.newRemarkTimestamp || formatNowDateTimeLocal();
 
         return `
           <div class="divide-y divide-[#EFE9DC]">
@@ -2306,26 +2190,18 @@
               <div>
                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">Remarks &amp; Activity Log</h4>
                 <form id="add-remark-form" class="space-y-2.5 mb-4">
-                  <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div class="flex items-center gap-2 flex-1">
                     <input
-                      type="datetime-local"
-                      id="new-remark-datetime"
-                      value="${escapeHtml(remarkTimestampValue)}"
-                      class="px-3 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white shrink-0"
+                      type="text"
+                      id="new-remark-input"
+                      value="${escapeHtml(state.newRemarkText)}"
+                      placeholder="Add a remark or update note..."
+                      class="flex-1 px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
                     />
-                    <div class="flex items-center gap-2 flex-1">
-                      <input
-                        type="text"
-                        id="new-remark-input"
-                        value="${escapeHtml(state.newRemarkText)}"
-                        placeholder="Add a remark or update note..."
-                        class="flex-1 px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
-                      />
-                      <button
-                        type="submit"
-                        class="px-4 py-2 rounded-xl text-xs font-bold bg-[#C5A059] hover:bg-[#B38E47] text-white transition cursor-pointer shrink-0"
-                      >Post</button>
-                    </div>
+                    <button
+                      type="submit"
+                      class="px-4 py-2 rounded-xl text-xs font-bold bg-[#C5A059] hover:bg-[#B38E47] text-white transition cursor-pointer shrink-0"
+                    >Post</button>
                   </div>
                   <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
                     <input
@@ -2344,47 +2220,116 @@
                     !item.remarks || item.remarks.length === 0
                       ? `<p class="text-xs text-slate-400 italic">No remarks logged yet.</p>`
                       : item.remarks
-                          .map(
-                            (r) => `
-                          <div class="p-3 rounded-xl bg-[#FBF9F5] border ${
-                            r.reviewing && !r.addressed ? 'border-amber-300 bg-amber-50/40' : 'border-[#EFE9DC]'
-                          } text-xs">
-                            <div class="flex items-center justify-between gap-2 mb-1">
-                              <div class="flex items-center gap-1.5">
-                                <span class="font-bold text-slate-800">${escapeHtml(r.author)}</span>
+                          .map((r) => {
+                            const isEditingThis = state.editingRemarkId === r.id;
+                            if (isEditingThis) {
+                              return `
+                                <div class="p-3 rounded-xl bg-white border-2 border-[#C5A059] text-xs space-y-2.5 shadow-xs">
+                                  <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-800">Edit Remark (${escapeHtml(r.author)})</span>
+                                    <button
+                                      type="button"
+                                      data-action="cancel-edit-remark"
+                                      class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                                    >Cancel</button>
+                                  </div>
+                                  <input
+                                    type="datetime-local"
+                                    id="edit-remark-datetime"
+                                    value="${escapeHtml(state.editingRemarkTimestamp)}"
+                                    class="w-full px-3 py-1.5 rounded-lg bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                                  />
+                                  <textarea
+                                    id="edit-remark-text"
+                                    rows="2"
+                                    class="w-full px-3 py-1.5 rounded-lg bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                                  >${escapeHtml(state.editingRemarkText)}</textarea>
+                                  <div class="flex items-center justify-between gap-2 pt-1">
+                                    ${
+                                      state.confirmDeleteRemarkId === r.id
+                                        ? `
+                                          <div class="flex items-center gap-1.5">
+                                            <button
+                                              type="button"
+                                              data-action="confirm-delete-remark"
+                                              data-id="${item.id}"
+                                              data-remark-id="${r.id}"
+                                              class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white cursor-pointer"
+                                            >Confirm Delete</button>
+                                            <button
+                                              type="button"
+                                              data-action="cancel-delete-remark"
+                                              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FBF9F5] text-slate-600 border border-[#E5DEC9] cursor-pointer"
+                                            >Cancel</button>
+                                          </div>
+                                        `
+                                        : `
+                                          <button
+                                            type="button"
+                                            data-action="delete-remark"
+                                            data-remark-id="${r.id}"
+                                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
+                                          >Delete</button>
+                                        `
+                                    }
+                                    <button
+                                      type="button"
+                                      data-action="save-edit-remark"
+                                      data-id="${item.id}"
+                                      data-remark-id="${r.id}"
+                                      class="px-3.5 py-1 rounded-lg text-[11px] font-bold bg-[#C5A059] hover:bg-[#B38E47] text-white cursor-pointer"
+                                    >Save</button>
+                                  </div>
+                                </div>
+                              `;
+                            }
+
+                            return `
+                              <div
+                                data-action="edit-remark"
+                                data-id="${item.id}"
+                                data-remark-id="${r.id}"
+                                title="Click to edit or delete remark"
+                                class="p-3 rounded-xl bg-[#FBF9F5] hover:bg-white border ${
+                                  r.reviewing && !r.addressed ? 'border-amber-300 bg-amber-50/40' : 'border-[#EFE9DC] hover:border-[#C5A059]'
+                                } text-xs transition cursor-pointer"
+                              >
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                  <div class="flex items-center gap-1.5">
+                                    <span class="font-bold text-slate-800">${escapeHtml(r.author)}</span>
+                                    ${
+                                      r.reviewing
+                                        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                            r.addressed
+                                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                              : 'bg-amber-50 text-amber-800 border-amber-300'
+                                          }">${r.addressed ? 'Addressed' : 'Reviewing'}</span>`
+                                        : ''
+                                    }
+                                  </div>
+                                  <span class="text-[10px] text-slate-400">${escapeHtml(r.timestamp)}</span>
+                                </div>
+                                <p class="text-slate-600 leading-relaxed">${escapeHtml(r.text)}</p>
                                 ${
                                   r.reviewing
-                                    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                        r.addressed
-                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                          : 'bg-amber-50 text-amber-800 border-amber-300'
-                                      }">${r.addressed ? 'Addressed' : 'Reviewing'}</span>`
+                                    ? `<div class="mt-2 pt-2 border-t border-[#EFE9DC]">
+                                        <button
+                                          type="button"
+                                          data-action="toggle-remark-addressed"
+                                          data-id="${item.id}"
+                                          data-remark-id="${r.id}"
+                                          class="text-[11px] font-semibold cursor-pointer ${
+                                            r.addressed
+                                              ? 'text-slate-500 hover:text-slate-800'
+                                              : 'text-emerald-700 hover:text-emerald-800'
+                                          }"
+                                        >${r.addressed ? 'Reopen reviewing' : 'Mark as addressed'}</button>
+                                      </div>`
                                     : ''
                                 }
                               </div>
-                              <span class="text-[10px] text-slate-400">${escapeHtml(r.timestamp)}</span>
-                            </div>
-                            <p class="text-slate-600 leading-relaxed">${escapeHtml(r.text)}</p>
-                            ${
-                              r.reviewing
-                                ? `<div class="mt-2 pt-2 border-t border-[#EFE9DC]">
-                                    <button
-                                      type="button"
-                                      data-action="toggle-remark-addressed"
-                                      data-id="${item.id}"
-                                      data-remark-id="${r.id}"
-                                      class="text-[11px] font-semibold cursor-pointer ${
-                                        r.addressed
-                                          ? 'text-slate-500 hover:text-slate-800'
-                                          : 'text-emerald-700 hover:text-emerald-800'
-                                      }"
-                                    >${r.addressed ? 'Reopen reviewing' : 'Mark as addressed'}</button>
-                                  </div>`
-                                : ''
-                            }
-                          </div>
-                        `
-                          )
+                            `;
+                          })
                           .join('')
                   }
                 </div>
@@ -3290,12 +3235,6 @@
 
         const remarkForm = document.getElementById('add-remark-form');
         if (remarkForm) {
-          const remarkDtInput = document.getElementById('new-remark-datetime');
-          if (remarkDtInput) {
-            remarkDtInput.addEventListener('change', (e) => {
-              state.newRemarkTimestamp = e.target.value;
-            });
-          }
           const remarkInput = document.getElementById('new-remark-input');
           if (remarkInput) {
             remarkInput.addEventListener('input', (e) => {
@@ -3311,8 +3250,66 @@
           remarkForm.addEventListener('submit', addRemarkToSelectedCase);
         }
 
-        document.querySelectorAll('[data-action="toggle-remark-addressed"]').forEach((btn) => {
+        document.querySelectorAll('[data-action="edit-remark"]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-action="toggle-remark-addressed"]')) return;
+            startEditRemark(el.getAttribute('data-id'), el.getAttribute('data-remark-id'));
+          });
+        });
+
+        const editRemarkDt = document.getElementById('edit-remark-datetime');
+        if (editRemarkDt) {
+          editRemarkDt.addEventListener('change', (e) => {
+            state.editingRemarkTimestamp = e.target.value;
+          });
+        }
+
+        const editRemarkTxt = document.getElementById('edit-remark-text');
+        if (editRemarkTxt) {
+          editRemarkTxt.addEventListener('input', (e) => {
+            state.editingRemarkText = e.target.value;
+          });
+        }
+
+        document.querySelectorAll('[data-action="save-edit-remark"]').forEach((btn) => {
           btn.addEventListener('click', () => {
+            saveEditedRemark(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
+          });
+        });
+
+        document.querySelectorAll('[data-action="cancel-edit-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.editingRemarkId = null;
+            state.editingRemarkText = '';
+            state.editingRemarkTimestamp = '';
+            state.confirmDeleteRemarkId = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="delete-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.confirmDeleteRemarkId = btn.getAttribute('data-remark-id');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="cancel-delete-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.confirmDeleteRemarkId = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="confirm-delete-remark"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            deleteRemarkFromCase(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
+          });
+        });
+
+        document.querySelectorAll('[data-action="toggle-remark-addressed"]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
             toggleRemarkAddressed(btn.getAttribute('data-id'), btn.getAttribute('data-remark-id'));
           });
         });
