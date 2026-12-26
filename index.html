@@ -851,9 +851,9 @@
 
       function renderCurrentView() {
         const assignedCount = state.cases.filter((c) => c.status === 'Assigned').length;
-        const urgentCount = state.cases.filter((c) => c.urgent).length;
+        const urgentCount = state.cases.filter((c) => c.status !== 'Submitted' && c.urgent).length;
         const reviewingCount = state.cases.filter((c) => c.status === 'Reviewing').length;
-        const pendingCount = state.cases.filter((c) => c.pending).length;
+        const pendingCount = state.cases.filter((c) => c.status !== 'Submitted' && c.pending).length;
 
         const filtered = state.cases
           .filter((c) => {
