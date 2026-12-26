@@ -281,13 +281,26 @@
 
       function parseBatchText(text) {
         if (!text || !text.trim()) return [];
-        const dateMatch = text.match(/(\d{4}-\d{2}-\d{2})/);
-        const defaultDate = dateMatch ? dateMatch[1] : formatTodayDate();
+        const lines = text.split(/\r?\n/);
+        const firstLine = (lines.find((l) => l.trim().length > 0) || '').trim();
+        let defaultDate = formatTodayDate();
+
+        const dmyMatch = firstLine.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+        const ymdMatch = text.match(/(\d{4}-\d{2}-\d{2})/);
+        if (dmyMatch) {
+          const day = String(dmyMatch[1]).padStart(2, '0');
+          const month = String(dmyMatch[2]).padStart(2, '0');
+          const year = dmyMatch[3];
+          defaultDate = `${year}-${month}-${day}`;
+        } else if (ymdMatch) {
+          defaultDate = ymdMatch[1];
+        }
+
         const caseRegex = /\b(?:RYT|RKT|RSSP|SSP|DS)-[A-Z0-9-]+\b/gi;
         const results = [];
         const seen = new Set();
 
-        text.split(/\r?\n/).forEach((line) => {
+        lines.forEach((line) => {
           const matches = Array.from(line.matchAll(caseRegex));
           matches.forEach((m) => {
             const caseNo = m[0].toUpperCase();
@@ -938,7 +951,7 @@
                     : ''
                 }
                 <div class="flex items-center gap-2 justify-end">
-                  <button type="button" data-action="batch-paste" class="px-3.5 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold text-slate-700 cursor-pointer">Paste</button>
+                  <button type="button" data-action="batch-reset" class="px-3.5 py-1.5 rounded-xl bg-[#FBF9F5] hover:bg-[#F4EFE6] border border-[#E5DEC9] text-xs font-bold text-slate-700 cursor-pointer">Reset</button>
                   <button type="button" data-action="batch-create" ${batchDetected.length === 0 ? 'disabled' : ''} class="px-4 py-1.5 rounded-xl bg-[#C5A059] text-white text-xs font-bold cursor-pointer disabled:opacity-40">Create Cases (${batchDetected.length})</button>
                 </div>
               </div>
@@ -1005,12 +1018,12 @@
                   </label>
                 </div>
 
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Initial Remark (Optional)</label>
-                  <input type="text" id="form-remark" value="${escapeHtml(state.form.remark)}" placeholder="Defaults to: Received assignment from WhatsApp ()" class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs" />
-                </div>
-
-                <div class="flex justify-end">
+                <div class="flex justify-end gap-2">
+                  ${
+                    !isEditing
+                      ? `<button type="button" data-action="reset-assign-form" class="px-4 py-2.5 rounded-xl bg-[#FBF9F5] hover:bg-[#F4EFE6] text-slate-700 border border-[#E5DEC9] text-xs font-bold cursor-pointer">Reset</button>`
+                      : ''
+                  }
                   <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-bold cursor-pointer">${isEditing ? 'Save Changes' : 'Assign Report'}</button>
                 </div>
               </form>
@@ -1480,9 +1493,11 @@
 
         const batchInp = document.getElementById('batch-input');
         if (batchInp) batchInp.addEventListener('input', (e) => { state.batchInput = e.target.value; render(); const el = document.getElementById('batch-input'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
-        document.querySelectorAll('[data-action="batch-paste"]').forEach((b) =>
-          b.addEventListener('click', async () => {
-            try { state.batchInput = await navigator.clipboard.readText(); render(); } catch (e) { showToast('Paste directly into the box.'); }
+        document.querySelectorAll('[data-action="batch-reset"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.batchInput = '';
+            render();
+            showToast('Batch input reset');
           })
         );
         document.querySelectorAll('[data-action="batch-create"]').forEach((b) =>
@@ -1572,6 +1587,26 @@
         );
         document.querySelectorAll('[data-action="cancel-edit"]').forEach((b) =>
           b.addEventListener('click', () => { state.editingCaseId = null; state.activeTab = 'current'; render(); })
+        );
+        document.querySelectorAll('[data-action="reset-assign-form"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.form = {
+              caseNo: '',
+              district: 'RYT',
+              personInCharge: 'Karen',
+              types: ['PT'],
+              caseTypeLabel: '',
+              urgent: false,
+              pending: false,
+              labResult: false,
+              assignmentDate: formatTodayDate(),
+              submissionDate: '',
+              remark: '',
+              error: ''
+            };
+            render();
+            showToast('Form reset');
+          })
         );
 
         document.querySelectorAll('[data-action="cal-prev"]').forEach((b) =>
