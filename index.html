@@ -41,6 +41,134 @@
 <body class="min-h-screen antialiased">
   <div id="app"></div>
 
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyBDmf5m4rYZ3X3-Aq-4BRY2PsxAU4Z8ak4',
+      authDomain: 'dsreport-j.firebaseapp.com',
+      databaseURL: 'https://dsreport-j-default-rtdb.firebaseio.com',
+      projectId: 'dsreport-j',
+      storageBucket: 'dsreport-j.firebasestorage.app',
+      messagingSenderId: '826459001867',
+      appId: '1:826459001867:web:9a08b7535cd2a99123230e'
+    };
+
+    window.__fb = {
+      app: null,
+      auth: null,
+      db: null,
+      appId: null,
+      ready: false,
+      unsubscribe: null,
+      setSyncStatus: (status, label) => {
+        if (typeof window.__setSyncStatus === 'function') window.__setSyncStatus(status, label);
+      },
+      init: async (onCasesUpdate) => {
+        try {
+          window.__fb.setSyncStatus('connecting', 'Connecting...');
+          const rawConfig = typeof __firebase_config !== 'undefined' && __firebase_config ? __firebase_config : null;
+          const firebaseConfig = rawConfig ? (typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig) : DEFAULT_FIREBASE_CONFIG;
+          const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : firebaseConfig.projectId || 'dsreport-j';
+
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          window.__fb.app = app;
+          window.__fb.auth = auth;
+          window.__fb.db = db;
+          window.__fb.appId = appId;
+          window.__fb.ready = true;
+
+          const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'cases');
+          if (window.__fb.unsubscribe) window.__fb.unsubscribe();
+          window.__fb.unsubscribe = onSnapshot(
+            colRef,
+            (snapshot) => {
+              const remoteCases = [];
+              snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                if (data && typeof data === 'object') remoteCases.push(data);
+              });
+              const now = new Date();
+              const hh = String(now.getHours()).padStart(2, '0');
+              const mm = String(now.getMinutes()).padStart(2, '0');
+              const ss = String(now.getSeconds()).padStart(2, '0');
+              window.__fb.setSyncStatus('synced', `Live Sync · ${hh}:${mm}:${ss}`);
+              if (typeof onCasesUpdate === 'function') onCasesUpdate(remoteCases);
+            },
+            (err) => {
+              console.warn('Firestore snapshot error:', err);
+              window.__fb.setSyncStatus('error', 'Sync Error');
+            }
+          );
+        } catch (err) {
+          console.warn('Firebase init error:', err);
+          window.__fb.ready = false;
+          window.__fb.setSyncStatus('error', 'Sync Error');
+        }
+      },
+      saveCase: async (c) => {
+        if (!window.__fb.ready || !window.__fb.db || !c || !c.id) return;
+        try {
+          window.__fb.setSyncStatus('syncing', 'Syncing...');
+          const ref = doc(window.__fb.db, 'artifacts', window.__fb.appId, 'public', 'data', 'cases', String(c.id));
+          await setDoc(ref, c);
+        } catch (err) {
+          console.warn('Firestore save error:', err);
+          window.__fb.setSyncStatus('error', 'Sync Error');
+        }
+      },
+      saveAllCases: async (casesList) => {
+        if (!window.__fb.ready || !window.__fb.db || !Array.isArray(casesList)) return;
+        try {
+          window.__fb.setSyncStatus('syncing', 'Syncing...');
+          await Promise.all(
+            casesList.map((c) => {
+              if (!c || !c.id) return Promise.resolve();
+              const ref = doc(window.__fb.db, 'artifacts', window.__fb.appId, 'public', 'data', 'cases', String(c.id));
+              return setDoc(ref, c);
+            })
+          );
+        } catch (err) {
+          console.warn('Firestore batch save error:', err);
+          window.__fb.setSyncStatus('error', 'Sync Error');
+        }
+      },
+      deleteCase: async (id) => {
+        if (!window.__fb.ready || !window.__fb.db || !id) return;
+        try {
+          window.__fb.setSyncStatus('syncing', 'Syncing...');
+          const ref = doc(window.__fb.db, 'artifacts', window.__fb.appId, 'public', 'data', 'cases', String(id));
+          await deleteDoc(ref);
+        } catch (err) {
+          console.warn('Firestore delete error:', err);
+          window.__fb.setSyncStatus('error', 'Sync Error');
+        }
+      }
+    };
+
+    if (typeof window.__initRealtimeDb === 'function') {
+      window.__initRealtimeDb();
+    }
+  </script>
+
   <script>
     (function () {
       'use strict';
@@ -187,6 +315,8 @@
         batchInput: '',
         toast: '',
         toastTimer: null,
+        syncStatus: 'local',
+        syncLabel: 'Local',
         form: {
           caseNo: '',
           district: 'RYT',
@@ -286,7 +416,48 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cases));
         } catch (e) {}
+        if (window.__fb && window.__fb.ready) {
+          window.__fb.saveAllCases(state.cases);
+        }
       }
+
+      window.__setSyncStatus = function (status, label) {
+        state.syncStatus = status || 'local';
+        state.syncLabel = label || 'Local';
+        const badge = document.getElementById('sync-status-badge');
+        if (badge) badge.outerHTML = renderSyncBadge();
+      };
+
+      function renderSyncBadge() {
+        const map = {
+          synced: { dot: 'bg-emerald-500', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+          syncing: { dot: 'bg-amber-500 animate-pulse', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+          connecting: { dot: 'bg-sky-500 animate-pulse', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+          error: { dot: 'bg-rose-500', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+          local: { dot: 'bg-slate-400', cls: 'bg-slate-50 text-slate-600 border-slate-200' }
+        };
+        const cfg = map[state.syncStatus] || map.local;
+        return `<span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${cfg.cls}" title="Realtime Database Sync Status">
+          <span class="w-1.5 h-1.5 rounded-full ${cfg.dot}"></span>
+          <span>${escapeHtml(state.syncLabel)}</span>
+        </span>`;
+      }
+
+      function initRealtimeDb() {
+        if (!window.__fb || typeof window.__fb.init !== 'function') return;
+        window.__fb.init((remoteCases) => {
+          if (Array.isArray(remoteCases) && remoteCases.length > 0) {
+            state.cases = remoteCases;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cases));
+            } catch (e) {}
+            render();
+          } else if (Array.isArray(remoteCases) && remoteCases.length === 0 && state.cases.length > 0) {
+            window.__fb.saveAllCases(state.cases);
+          }
+        });
+      }
+      window.__initRealtimeDb = initRealtimeDb;
 
       function renderStatusBadge(status) {
         const cfg = STATUS_STYLES[status] || STATUS_STYLES.Assigned;
@@ -676,6 +847,7 @@
               </nav>
 
               <div class="flex items-center gap-2">
+                ${renderSyncBadge()}
                 <span class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold text-slate-800">${escapeHtml(state.user ? state.user.name : '')}</span>
                 <button type="button" data-action="logout" class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-[#E5DEC9] text-xs font-semibold cursor-pointer">Lock</button>
               </div>
@@ -1728,6 +1900,7 @@
             state.currentModalCaseId = null;
             state.detailsModalCaseId = null;
             saveCases();
+            if (window.__fb && window.__fb.ready) window.__fb.deleteCase(id);
             render();
             showToast('Case deleted');
           })
@@ -2006,6 +2179,7 @@
 
       loadState();
       render();
+      initRealtimeDb();
     })();
   </script>
 </body>
