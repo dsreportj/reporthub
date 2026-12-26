@@ -929,8 +929,8 @@
             ${
               modalCase
                 ? `
-              <div data-action="close-current-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
-                <div class="w-full max-w-xl max-h-[88vh] overflow-y-auto bg-white border border-[#E5DEC9] rounded-3xl shadow-2xl relative" onclick="event.stopPropagation()">
+              <div data-action="close-current-modal-backdrop" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
+                <div class="w-full max-w-xl max-h-[88vh] overflow-y-auto bg-white border border-[#E5DEC9] rounded-3xl shadow-2xl relative">
                   <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-3 bg-[#FBF9F5] border-b border-[#EFE9DC]">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Case Details</span>
                     <button type="button" data-action="close-current-modal" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-[#E5DEC9] text-xs font-bold cursor-pointer">Close ✕</button>
@@ -1215,8 +1215,8 @@
             ${
               modalCase
                 ? `
-              <div data-action="close-details-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
-                <div class="w-full max-w-xl max-h-[88vh] overflow-y-auto bg-white border border-[#E5DEC9] rounded-3xl shadow-2xl relative" onclick="event.stopPropagation()">
+              <div data-action="close-details-modal-backdrop" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
+                <div class="w-full max-w-xl max-h-[88vh] overflow-y-auto bg-white border border-[#E5DEC9] rounded-3xl shadow-2xl relative">
                   <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-3 bg-[#FBF9F5] border-b border-[#EFE9DC]">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Case Details</span>
                     <button type="button" data-action="close-details-modal" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-[#E5DEC9] text-xs font-bold cursor-pointer">Close ✕</button>
@@ -1401,7 +1401,17 @@
           })
         );
         document.querySelectorAll('[data-action="close-current-modal"]').forEach((el) =>
-          el.addEventListener('click', () => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.currentModalCaseId = null;
+            state.editingSubmissionDate = false;
+            state.editingRemarkId = null;
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="close-current-modal-backdrop"]').forEach((el) =>
+          el.addEventListener('click', (e) => {
+            if (e.target !== el) return;
             state.currentModalCaseId = null;
             state.editingSubmissionDate = false;
             state.editingRemarkId = null;
@@ -1419,7 +1429,17 @@
           })
         );
         document.querySelectorAll('[data-action="close-details-modal"]').forEach((el) =>
-          el.addEventListener('click', () => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.detailsModalCaseId = null;
+            state.editingSubmissionDate = false;
+            state.editingRemarkId = null;
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="close-details-modal-backdrop"]').forEach((el) =>
+          el.addEventListener('click', (e) => {
+            if (e.target !== el) return;
             state.detailsModalCaseId = null;
             state.editingSubmissionDate = false;
             state.editingRemarkId = null;
