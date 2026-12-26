@@ -1470,7 +1470,7 @@
               item.remarks.unshift({
                 id: 'r-' + Date.now(),
                 author: 'Joey',
-                text: `Status changed to ${newStatus}`,
+                text: newStatus === 'Submitted' ? 'Submitted through WhatsApp ()' : `Status changed to ${newStatus}`,
                 timestamp: formatTodayDate()
               });
             }
