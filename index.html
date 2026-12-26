@@ -45,13 +45,12 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
     import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      deleteDoc,
-      onSnapshot
-    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+      getDatabase,
+      ref,
+      set,
+      remove,
+      onValue
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: 'AIzaSyBDmf5m4rYZ3X3-Aq-4BRY2PsxAU4Z8ak4',
@@ -82,7 +81,7 @@
 
           const app = initializeApp(firebaseConfig);
           const auth = getAuth(app);
-          const db = getFirestore(app);
+          const db = getDatabase(app);
 
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
@@ -96,16 +95,18 @@
           window.__fb.appId = appId;
           window.__fb.ready = true;
 
-          const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'cases');
+          const casesRef = ref(db, `artifacts/${appId}/public/data/cases`);
           if (window.__fb.unsubscribe) window.__fb.unsubscribe();
-          window.__fb.unsubscribe = onSnapshot(
-            colRef,
+          window.__fb.unsubscribe = onValue(
+            casesRef,
             (snapshot) => {
+              const val = snapshot.val();
               const remoteCases = [];
-              snapshot.forEach((docSnap) => {
-                const data = docSnap.data();
-                if (data && typeof data === 'object') remoteCases.push(data);
-              });
+              if (val && typeof val === 'object') {
+                Object.values(val).forEach((data) => {
+                  if (data && typeof data === 'object') remoteCases.push(data);
+                });
+              }
               const now = new Date();
               const hh = String(now.getHours()).padStart(2, '0');
               const mm = String(now.getMinutes()).padStart(2, '0');
@@ -114,7 +115,7 @@
               if (typeof onCasesUpdate === 'function') onCasesUpdate(remoteCases);
             },
             (err) => {
-              console.warn('Firestore snapshot error:', err);
+              console.warn('Realtime DB snapshot error:', err);
               window.__fb.setSyncStatus('error', 'Sync Error');
             }
           );
@@ -128,10 +129,10 @@
         if (!window.__fb.ready || !window.__fb.db || !c || !c.id) return;
         try {
           window.__fb.setSyncStatus('syncing', 'Syncing...');
-          const ref = doc(window.__fb.db, 'artifacts', window.__fb.appId, 'public', 'data', 'cases', String(c.id));
-          await setDoc(ref, c);
+          const caseRef = ref(window.__fb.db, `artifacts/${window.__fb.appId}/public/data/cases/${String(c.id)}`);
+          await set(caseRef, c);
         } catch (err) {
-          console.warn('Firestore save error:', err);
+          console.warn('Realtime DB save error:', err);
           window.__fb.setSyncStatus('error', 'Sync Error');
         }
       },
@@ -139,15 +140,14 @@
         if (!window.__fb.ready || !window.__fb.db || !Array.isArray(casesList)) return;
         try {
           window.__fb.setSyncStatus('syncing', 'Syncing...');
-          await Promise.all(
-            casesList.map((c) => {
-              if (!c || !c.id) return Promise.resolve();
-              const ref = doc(window.__fb.db, 'artifacts', window.__fb.appId, 'public', 'data', 'cases', String(c.id));
-              return setDoc(ref, c);
-            })
-          );
+          const payload = {};
+          casesList.forEach((c) => {
+            if (c && c.id) payload[String(c.id)] = c;
+          });
+          const casesRef = ref(window.__fb.db, `artifacts/${window.__fb.appId}/public/data/cases`);
+          await set(casesRef, payload);
         } catch (err) {
-          console.warn('Firestore batch save error:', err);
+          console.warn('Realtime DB batch save error:', err);
           window.__fb.setSyncStatus('error', 'Sync Error');
         }
       },
@@ -155,10 +155,10 @@
         if (!window.__fb.ready || !window.__fb.db || !id) return;
         try {
           window.__fb.setSyncStatus('syncing', 'Syncing...');
-          const ref = doc(window.__fb.db, 'artifacts', window.__fb.appId, 'public', 'data', 'cases', String(id));
-          await deleteDoc(ref);
+          const caseRef = ref(window.__fb.db, `artifacts/${window.__fb.appId}/public/data/cases/${String(id)}`);
+          await remove(caseRef);
         } catch (err) {
-          console.warn('Firestore delete error:', err);
+          console.warn('Realtime DB delete error:', err);
           window.__fb.setSyncStatus('error', 'Sync Error');
         }
       }
