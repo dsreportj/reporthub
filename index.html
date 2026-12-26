@@ -1434,6 +1434,185 @@
             render();
           })
         );
+        document.querySelectorAll('[data-action="toggle-star"]').forEach((b) =>
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            if (!item) return;
+            const isStarLit = Boolean(item.urgent || (item.status === 'Reviewing' && !item.starDimmed));
+            if (isStarLit) {
+              if (item.urgent) item.urgent = false;
+              else item.starDimmed = true;
+            } else {
+              item.urgent = true;
+              item.starDimmed = false;
+            }
+            saveCases();
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="set-status"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            const newStatus = b.getAttribute('data-status');
+            if (!item || !newStatus) return;
+            item.status = newStatus;
+            item.updatedAt = formatTodayDate();
+            if (newStatus === 'Submitted' && !item.submissionDate) {
+              item.submissionDate = formatTodayDate();
+            }
+            if (newStatus !== 'Reviewing') {
+              item.starDimmed = false;
+            }
+            saveCases();
+            render();
+            showToast(`Status updated to ${newStatus}`);
+          })
+        );
+        const reviewCb = document.getElementById('toggle-review-cb');
+        if (reviewCb) {
+          reviewCb.addEventListener('change', (e) => {
+            const item = state.cases.find((c) => c.id === reviewCb.getAttribute('data-id'));
+            if (!item) return;
+            item.status = e.target.checked ? 'Reviewing' : 'Submitted';
+            item.starDimmed = false;
+            item.updatedAt = formatTodayDate();
+            saveCases();
+            render();
+            showToast(`Status updated to ${item.status}`);
+          });
+        }
+        document.querySelectorAll('[data-action="toggle-case-pending"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            if (!item) return;
+            item.pending = !item.pending;
+            saveCases();
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="edit-case"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            if (!item) return;
+            state.editingCaseId = item.id;
+            state.currentModalCaseId = null;
+            state.detailsModalCaseId = null;
+            state.form = {
+              caseNo: item.caseNo || '',
+              district: item.district || 'RYT',
+              personInCharge: item.personInCharge || 'Karen',
+              types: Array.isArray(item.types) && item.types.length ? [...item.types] : ['PT'],
+              caseTypeLabel: item.caseTypeLabel || '',
+              urgent: Boolean(item.urgent),
+              pending: Boolean(item.pending),
+              labResult: Boolean(item.labResult),
+              assignmentDate: item.assignmentDate || formatTodayDate(),
+              submissionDate: item.submissionDate || '',
+              remark: '',
+              error: ''
+            };
+            state.activeTab = 'assign';
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="delete-case"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.confirmDeleteId = b.getAttribute('data-id');
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="cancel-delete-case"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.confirmDeleteId = null;
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="confirm-delete-case"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const id = b.getAttribute('data-id');
+            state.cases = state.cases.filter((c) => c.id !== id);
+            state.confirmDeleteId = null;
+            state.currentModalCaseId = null;
+            state.detailsModalCaseId = null;
+            saveCases();
+            render();
+            showToast('Case deleted');
+          })
+        );
+        document.querySelectorAll('[data-action="edit-sub-date"]').forEach((el) =>
+          el.addEventListener('click', () => {
+            state.editingSubmissionDate = true;
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="save-sub-date"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            const inp = document.getElementById('inline-submission-date');
+            if (item && inp) {
+              item.submissionDate = inp.value;
+              item.updatedAt = formatTodayDate();
+              saveCases();
+            }
+            state.editingSubmissionDate = false;
+            render();
+          })
+        );
+        const addRemForm = document.getElementById('add-remark-form');
+        if (addRemForm) {
+          const inp = document.getElementById('new-remark-input');
+          if (inp) inp.addEventListener('input', (e) => { state.newRemarkText = e.target.value; });
+          addRemForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = state.newRemarkText.trim();
+            const activeId = state.currentModalCaseId || state.detailsModalCaseId || state.selectedCaseId;
+            const item = state.cases.find((c) => c.id === activeId);
+            if (!item || !text) return;
+            if (!Array.isArray(item.remarks)) item.remarks = [];
+            item.remarks.unshift({
+              id: 'r-' + Date.now(),
+              author: 'Joey',
+              text,
+              timestamp: formatTodayDate()
+            });
+            state.newRemarkText = '';
+            saveCases();
+            render();
+          });
+        }
+        document.querySelectorAll('[data-action="start-edit-remark"]').forEach((el) =>
+          el.addEventListener('click', () => {
+            state.editingRemarkId = el.getAttribute('data-remark-id');
+            state.editingRemarkText = el.getAttribute('data-remark-text') || '';
+            state.editingRemarkDate = el.getAttribute('data-remark-date') || formatTodayDate();
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="cancel-edit-remark"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.editingRemarkId = null;
+            render();
+          })
+        );
+        document.querySelectorAll('[data-action="save-edit-remark"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            const remId = b.getAttribute('data-remark-id');
+            const textInp = document.getElementById('inline-edit-remark-input');
+            const dateInp = document.getElementById('inline-edit-remark-date');
+            if (item) {
+              const rem = (item.remarks || []).find((r) => r.id === remId);
+              if (rem) {
+                if (textInp) rem.text = textInp.value.trim();
+                if (dateInp && dateInp.value) rem.timestamp = dateInp.value;
+                saveCases();
+              }
+            }
+            state.editingRemarkId = null;
+            render();
+          })
+        );
         document.querySelectorAll('[data-action="delete-remark"]').forEach((b) =>
           b.addEventListener('click', () => { state.confirmDeleteRemarkId = b.getAttribute('data-remark-id'); render(); })
         );
