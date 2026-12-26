@@ -5,233 +5,64 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Report Hub — Joey</title>
+  <meta name="apple-mobile-web-app-title" content="Report Hub" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/dsreportj/reporthub/ab8e604a8b8370532f905aca514b347fa4ad1a6e/report.png" />
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/dsreportj/reporthub/ab8e604a8b8370532f905aca514b347fa4ad1a6e/report.png" />
+  <title>Report Hub — Joey Workspace</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBDmf5m4rYZ3X3-Aq-4BRY2PsxAU4Z8ak4",
-      authDomain: "dsreport-j.firebaseapp.com",
-      databaseURL: "https://dsreport-j-default-rtdb.firebaseio.com",
-      projectId: "dsreport-j",
-      storageBucket: "dsreport-j.firebasestorage.app",
-      messagingSenderId: "826459001867",
-      appId: "1:826459001867:web:9a08b7535cd2a99123230e"
-    };
-
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'dsreport-j';
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
-    const statePath = `artifacts/${appId}/public/data/workspace_state/main`;
-
-    window.ReportHubFirebase = {
-      auth,
-      db,
-      appId,
-      ready: false,
-      user: null,
-      suppressNextRemotePush: false,
-      init: async function () {
-        try {
-          if (typeof window.__reportHubSetSyncStatus === 'function') {
-            window.__reportHubSetSyncStatus('syncing');
-          }
-          const cred = await signInAnonymously(auth);
-          this.user = cred.user;
-          this.ready = true;
-          const dbRef = ref(db, statePath);
-
-          onValue(
-            dbRef,
-            (snap) => {
-              if (!snap.exists()) {
-                if (typeof window.__reportHubPushCurrentState === 'function') {
-                  window.__reportHubPushCurrentState();
-                }
-                return;
-              }
-              const remote = snap.val() || {};
-              if (this.suppressNextRemotePush) {
-                this.suppressNextRemotePush = false;
-                return;
-              }
-              if (typeof window.__reportHubApplyRemoteState === 'function') {
-                window.__reportHubApplyRemoteState(remote);
-              }
-            },
-            () => {
-              if (typeof window.__reportHubSetSyncStatus === 'function') {
-                window.__reportHubSetSyncStatus('offline');
-              }
-            }
-          );
-
-          if (typeof window.__reportHubSetSyncStatus === 'function') {
-            window.__reportHubSetSyncStatus('synced');
-          }
-        } catch (err) {
-          if (typeof window.__reportHubSetSyncStatus === 'function') {
-            window.__reportHubSetSyncStatus('offline');
-          }
-        }
-      },
-      saveStateToCloud: async function (payload) {
-        if (!this.ready || !this.user) return;
-        try {
-          if (typeof window.__reportHubSetSyncStatus === 'function') {
-            window.__reportHubSetSyncStatus('syncing');
-          }
-          this.suppressNextRemotePush = true;
-          const dbRef = ref(db, statePath);
-          await set(dbRef, {
-            casesJson: JSON.stringify(payload.cases || []),
-            notificationsJson: JSON.stringify(payload.notifications || []),
-            updatedAt: new Date().toISOString()
-          });
-          if (typeof window.__reportHubSetSyncStatus === 'function') {
-            window.__reportHubSetSyncStatus('synced');
-          }
-        } catch (err) {
-          this.suppressNextRemotePush = false;
-          if (typeof window.__reportHubSetSyncStatus === 'function') {
-            window.__reportHubSetSyncStatus('offline');
-          }
-        }
-      }
-    };
-
-    window.dispatchEvent(new Event('reporthub-firebase-ready'));
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-alabaster: #FBF9F5;
-      --bg-ivory: #FFFFFF;
-      --bg-sand: #F4EFE6;
       --border-stone: #E5DEC9;
-      --ink-primary: #1E293B;
-      --ink-secondary: #475569;
       --gold-accent: #C5A059;
-      --gold-deep: #9A7732;
+      --gold-deep: #8B6B2E;
       --gold-soft: #F9F3E6;
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: var(--bg-alabaster);
-      color: var(--ink-primary);
+      color: #1E293B;
       font-variant-numeric: tabular-nums;
     }
-
-    .font-serif-editorial {
-      font-family: 'Playfair Display', Georgia, serif;
-    }
-
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F4EFE6; }
-    ::-webkit-scrollbar-thumb { background: #D5C8B0; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #B8A482; }
-
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
-    .animate-shake { animation: shake 0.35s ease-in-out; }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in { animation: fadeIn 0.22s ease-out; }
+    .font-serif-editorial { font-family: 'Playfair Display', Georgia, serif; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+    .animate-shake { animation: shake 0.3s ease-in-out; }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-amber-100 selection:text-slate-900">
+<body class="min-h-screen antialiased">
   <div id="app"></div>
 
   <script>
     (function () {
       'use strict';
 
-      // =========================================================
-      // CONSTANTS & CONFIGURATION
-      // =========================================================
-      const STORAGE_KEY = 'report_hub_ds_joey_v5';
-      const NOTIF_STORAGE_KEY = 'report_hub_notifications_v5';
-      const SESSION_KEY = 'report_hub_session_v5';
+      const STORAGE_KEY = 'report_hub_joey_only_v2';
+      const SESSION_KEY = 'report_hub_joey_session_v2';
 
       const ACCOUNTS = {
-        Joey: {
-          id: 'Joey',
-          name: 'Joey',
-          password: 'jj',
-          canEditCases: true,
-          canSummary: true,
-          canFinance: true
-        }
+        Joey: { id: 'Joey', name: 'Joey', password: 'jj' }
       };
 
       const DISTRICTS = ['RYT', 'RKT', 'SSP', 'Others'];
       const PEOPLE_IN_CHARGE = ['Crystal', 'Karen', 'Kevin'];
-      const REPORT_TYPES = ['PT', 'MT'];
-      const CURRENT_CASE_TYPE_OPTIONS = [
-        { id: '+ve', label: '+ve' },
-        { id: '-ve', label: '-ve' },
-        { id: '-ve (ceased)', label: '-ve (Ceased)' },
-        { id: 'dry', label: 'Dry Case' }
-      ];
-      const STATUS_LIST = ['Assigned', 'Progress', 'Submitted', 'Reviewing'];
-      const BASE_TIMELINE_STAGES = ['Assigned', 'Progress', 'Submitted'];
-
-      const FEE_RATES = {
-        PT: 70,
-        MT: 120
-      };
+      const CASE_TYPES = ['PT', 'MT'];
+      const REPORT_TYPE_OPTIONS = ['+ve', '-ve', '-ve (Ceased)', 'Dry Case'];
+      const FEE_RATES = { PT: 70, MT: 120 };
 
       const STATUS_STYLES = {
-        Assigned: {
-          badge: 'bg-slate-100 text-slate-700 border-slate-300',
-          nodeActive: 'bg-slate-800 text-white border-slate-800 ring-4 ring-slate-200',
-          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
-        },
-        Progress: {
-          badge: 'bg-amber-50 text-amber-800 border-amber-300',
-          nodeActive: 'bg-amber-600 text-white border-amber-600 ring-4 ring-amber-100',
-          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
-        },
-        Pending: {
-          badge: 'bg-orange-50 text-orange-800 border-orange-300',
-          nodeActive: 'bg-orange-600 text-white border-orange-600 ring-4 ring-orange-100',
-          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
-        },
-        Submitted: {
-          badge: 'bg-sky-50 text-sky-800 border-sky-300',
-          nodeActive: 'bg-sky-600 text-white border-sky-600 ring-4 ring-sky-100',
-          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
-        },
-        Reviewing: {
-          badge: 'bg-indigo-50 text-indigo-800 border-indigo-300',
-          nodeActive: 'bg-indigo-600 text-white border-indigo-600 ring-4 ring-indigo-100',
-          nodeDone: 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]'
-        },
-        Finished: {
-          badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
-          nodeActive: 'bg-emerald-600 text-white border-emerald-600 ring-4 ring-emerald-100',
-          nodeDone: 'bg-emerald-600 text-white border-emerald-600'
-        }
+        Assigned: { badge: 'bg-slate-100 text-slate-700 border-slate-300', active: 'bg-slate-800 text-white border-slate-800' },
+        Progress: { badge: 'bg-amber-50 text-amber-800 border-amber-300', active: 'bg-amber-600 text-white border-amber-600' },
+        Submitted: { badge: 'bg-sky-50 text-sky-800 border-sky-300', active: 'bg-sky-600 text-white border-sky-600' },
+        Reviewing: { badge: 'bg-indigo-50 text-indigo-800 border-indigo-300', active: 'bg-indigo-600 text-white border-indigo-600' }
       };
 
       const INITIAL_CASES = [
@@ -242,16 +73,16 @@
           personInCharge: 'Karen',
           types: ['PT', 'MT'],
           caseTypeLabel: '+ve',
-          labResult: true,
-          status: 'Submitted',
           urgent: true,
           pending: false,
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-05',
-          submissionDate: '2026-12-10',
-          updatedAt: '2026-12-10 14:20',
+          labResult: true,
+          status: 'Submitted',
+          assignmentDate: '2026-12-20',
+          submissionDate: '2026-12-26',
+          updatedAt: '2026-12-26',
           remarks: [
-            { id: 'r-1', author: 'Joey', text: 'Urgent priority report for RYT. Submitted.', timestamp: '2026-12-10 14:20' }
+            { id: 'r-1', author: 'Joey', text: 'Submitted through WhatsApp (10:30)', timestamp: '2026-12-26' },
+            { id: 'r-0', author: 'Joey', text: 'Received assignment from WhatsApp', timestamp: '2026-12-20' }
           ]
         },
         {
@@ -261,16 +92,15 @@
           personInCharge: 'Karen',
           types: ['PT'],
           caseTypeLabel: '-ve',
-          labResult: false,
-          status: 'Progress',
           urgent: true,
           pending: false,
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-06',
+          labResult: false,
+          status: 'Assigned',
+          assignmentDate: '2026-12-22',
           submissionDate: '',
-          updatedAt: '2026-12-11 09:40',
+          updatedAt: '2026-12-22',
           remarks: [
-            { id: 'r-2', author: 'Joey', text: 'Compiling PT elevation tables.', timestamp: '2026-12-11 09:40' }
+            { id: 'r-2', author: 'Joey', text: 'Received assignment from WhatsApp', timestamp: '2026-12-22' }
           ]
         },
         {
@@ -280,16 +110,16 @@
           personInCharge: 'Karen',
           types: ['MT'],
           caseTypeLabel: '-ve (ceased)',
-          labResult: false,
-          status: 'Progress',
           urgent: false,
           pending: true,
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-04',
-          submissionDate: '',
-          updatedAt: '2026-12-09 16:05',
+          labResult: false,
+          status: 'Reviewing',
+          assignmentDate: '2026-12-18',
+          submissionDate: '2026-12-24',
+          updatedAt: '2026-12-24',
           remarks: [
-            { id: 'r-3', author: 'Joey', text: 'Marked as Hold awaiting coordinates.', timestamp: '2026-12-09 16:05' }
+            { id: 'r-3', author: 'Joey', text: 'Submitted through WhatsApp (16:15)', timestamp: '2026-12-24' },
+            { id: 'r-3b', author: 'Joey', text: 'Received assignment from WhatsApp', timestamp: '2026-12-18' }
           ]
         },
         {
@@ -297,77 +127,52 @@
           caseNo: 'RYT-2026-084',
           district: 'RYT',
           personInCharge: 'Karen',
-          types: ['MT'],
-          caseTypeLabel: 'dry',
-          labResult: true,
-          status: 'Reviewing',
-          urgent: false,
-          pending: false,
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-07',
-          submissionDate: '2026-12-10',
-          updatedAt: '2026-12-11 11:15',
-          remarks: [
-            { id: 'r-4', author: 'Joey', text: 'Reviewing Section 3.2 elevation datum reference.', timestamp: '2026-12-11 11:15' }
-          ]
-        },
-        {
-          id: 'case-105',
-          caseNo: 'RKT-2026-085',
-          district: 'RKT',
-          personInCharge: 'Karen',
           types: ['PT'],
-          caseTypeLabel: '+ve',
-          labResult: false,
-          status: 'Assigned',
+          caseTypeLabel: 'Dry Case',
           urgent: false,
           pending: false,
-          assignedMonth: '2026-12',
-          assignmentDate: '2026-12-11',
-          submissionDate: '',
-          updatedAt: '2026-12-11 10:00',
+          labResult: false,
+          status: 'Submitted',
+          assignmentDate: '2026-12-26',
+          submissionDate: '2026-12-26',
+          updatedAt: '2026-12-26',
           remarks: [
-            { id: 'r-5', author: 'Joey', text: 'Initial dataset received.', timestamp: '2026-12-11 10:00' }
+            { id: 'r-4', author: 'Joey', text: 'Submitted through WhatsApp (09:45)', timestamp: '2026-12-26' }
           ]
         }
       ];
 
-      // =========================================================
-      // APPLICATION STATE
-      // =========================================================
       const state = {
         user: null,
-        previewMode: 'auto',
         pendingAccountKey: null,
         loginPasswordInput: '',
         loginError: '',
         loginShake: false,
         activeTab: 'current',
         cases: [],
-        notifications: [],
         selectedCaseId: null,
         showDetailsPanel: true,
-        mobileSheetOpen: false,
-        currentFilter: null,
-        currentTypeFilter: null,
+        kpiFilter: null,
+        reportTypeFilter: 'ALL',
         districtFilter: 'ALL',
         statusFilter: 'ALL',
         searchQuery: '',
+        summaryMonth: 'ALL',
+        financeBucket: 'ALL',
+        calendarYear: 2026,
+        calendarMonth: 11, // 0-indexed: 11 = December
+        calendarSelectedDate: '2026-12-26',
+        editingCaseId: null,
+        confirmDeleteId: null,
+        editingSubmissionDate: false,
         newRemarkText: '',
         editingRemarkId: null,
         editingRemarkText: '',
+        editingRemarkDate: '',
         confirmDeleteRemarkId: null,
-        editingSubmissionDateCaseId: null,
-        confirmDeleteId: null,
-        editingCaseId: null,
-        summaryMonth: 'ALL',
-        joeyFinanceBucket: 'ALL',
-        calendarMonth: '2026-12',
-        selectedCalendarDate: '',
-        syncStatus: 'connecting',
+        batchInput: '',
         toast: '',
         toastTimer: null,
-        batchInput: '',
         form: {
           caseNo: '',
           district: 'RYT',
@@ -377,16 +182,13 @@
           urgent: false,
           pending: false,
           labResult: false,
-          assignmentDate: '2026-12-25',
+          assignmentDate: '2026-12-26',
           submissionDate: '',
           remark: '',
           error: ''
         }
       };
 
-      // =========================================================
-      // HELPERS & DATE FORMATTING
-      // =========================================================
       function escapeHtml(str) {
         if (str === null || str === undefined) return '';
         return String(str)
@@ -397,37 +199,19 @@
           .replace(/'/g, '&#039;');
       }
 
-      function formatNowTimestamp() {
-        const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      }
-
       function formatTodayDate() {
-        const now = new Date();
+        const d = new Date();
         const pad = (n) => String(n).padStart(2, '0');
-        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
       }
 
       function formatDisplayDate(dateStr) {
         if (!dateStr) return '—';
-        const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (!m) return String(dateStr);
+        const clean = String(dateStr).slice(0, 10);
+        const parts = clean.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return clean;
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const year = m[1];
-        const monthName = months[Number(m[2]) - 1] || m[2];
-        const day = m[3];
-        return `${day} ${monthName} ${year}`;
-      }
-
-      function getDaysBetweenDates(startDateStr, endDateStr) {
-        if (!startDateStr || !endDateStr) return null;
-        const s = String(startDateStr).slice(0, 10).split('-').map(Number);
-        const e = String(endDateStr).slice(0, 10).split('-').map(Number);
-        if (s.length !== 3 || e.length !== 3 || s.some(isNaN) || e.some(isNaN)) return null;
-        const start = new Date(s[0], s[1] - 1, s[2]);
-        const end = new Date(e[0], e[1] - 1, e[2]);
-        return Math.round((end - start) / (1000 * 60 * 60 * 24));
+        return `${String(parts[2]).padStart(2, '0')} ${months[(parts[1] - 1) % 12]} ${parts[0]}`;
       }
 
       function formatMonthLabel(ym) {
@@ -437,15 +221,25 @@
         return `${names[(m - 1) % 12]} ${y}`;
       }
 
-      function normalizeDistrict(district) {
-        if (district === 'A' || district === 'C') return 'RYT';
-        if (district === 'B') return 'RKT';
-        if (DISTRICTS.includes(district)) return district;
-        return 'RYT';
+      function calcDaysBetween(startStr, endStr) {
+        if (!startStr || !endStr) return null;
+        const s = new Date(startStr.slice(0, 10) + 'T00:00:00');
+        const e = new Date(endStr.slice(0, 10) + 'T00:00:00');
+        if (isNaN(s) || isNaN(e)) return null;
+        return Math.round((e - s) / 86400000);
       }
 
-      function getDefaultPersonForDistrict(dist) {
-        return dist === 'RYT' || dist === 'RKT' ? 'Karen' : 'Karen';
+      function calculateCaseFee(c) {
+        let total = 0;
+        (c.types || []).forEach((t) => {
+          if (t === 'PT') total += FEE_RATES.PT;
+          if (t === 'MT') total += FEE_RATES.MT;
+        });
+        return total;
+      }
+
+      function getCaseSubmissionDate(c) {
+        return c.submissionDate ? String(c.submissionDate).slice(0, 10) : '';
       }
 
       function showToast(msg) {
@@ -454,78 +248,30 @@
         state.toastTimer = setTimeout(() => {
           state.toast = '';
           render();
-        }, 2600);
+        }, 2500);
         render();
       }
 
-      function isMobileLayout() {
-        if (state.previewMode === 'mobile') return true;
-        if (state.previewMode === 'desktop') return false;
-        return window.innerWidth < 768;
-      }
-
-      function getCurrentYearMonth() {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      }
-
-      function getCaseSubmissionDate(c) {
-        if (c.submissionDate) return c.submissionDate;
-        if (c.status === 'Submitted' || c.status === 'Reviewing' || c.status === 'Finished') {
-          if (c.updatedAt && c.updatedAt.length >= 10) return c.updatedAt.slice(0, 10);
-        }
-        return '';
-      }
-
-      function getCaseEffectiveMonth(c) {
-        if (c.assignedMonth) return c.assignedMonth;
-        if (c.assignmentDate && c.assignmentDate.length >= 7) return c.assignmentDate.slice(0, 7);
-        return getCurrentYearMonth();
-      }
-
-      function getJoeyFinanceBucket(c) {
-        const isSettled = c.status === 'Submitted' || c.status === 'Finished';
-        if (!isSettled) return 'UPCOMING';
-        return getCaseEffectiveMonth(c) < getCurrentYearMonth() ? 'CHARGED' : 'THIS_MONTH';
-      }
-
-      function calculateCaseFee(c) {
-        let total = 0;
-        const breakdown = [];
-        (c.types || []).forEach((t) => {
-          if (t === 'PT') { total += FEE_RATES.PT; breakdown.push({ type: 'PT', fee: FEE_RATES.PT }); }
-          if (t === 'MT') { total += FEE_RATES.MT; breakdown.push({ type: 'MT', fee: FEE_RATES.MT }); }
-        });
-        return { total, breakdown };
-      }
-
-      function getAllMonths() {
-        const set = new Set(['2026-10', '2026-11', '2026-12']);
-        state.cases.forEach((c) => {
-          if (c.assignedMonth) set.add(c.assignedMonth);
-          if (c.assignmentDate && c.assignmentDate.length >= 7) set.add(c.assignmentDate.slice(0, 7));
-          if (c.submissionDate && c.submissionDate.length >= 7) set.add(c.submissionDate.slice(0, 7));
-        });
-        return Array.from(set).sort();
-      }
-
-      function getSortedCases(list) {
-        const order = (s) => (s === 'Finished' ? 2 : s === 'Submitted' ? 1 : 0);
-        return [...list].sort((a, b) => {
-          const og = order(a.status) - order(b.status);
-          if (og !== 0) return og;
-          if (order(a.status) === 0 && Boolean(a.urgent) !== Boolean(b.urgent)) {
-            return a.urgent ? -1 : 1;
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            state.cases = Array.isArray(parsed) && parsed.length > 0 ? parsed : JSON.parse(JSON.stringify(INITIAL_CASES));
+          } else {
+            state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
           }
-          const ad = a.assignmentDate || '9999-12-31';
-          const bd = b.assignmentDate || '9999-12-31';
-          if (ad !== bd) return bd.localeCompare(ad);
-          return (a.caseNo || '').localeCompare(b.caseNo || '');
-        });
+          const sess = sessionStorage.getItem(SESSION_KEY);
+          if (sess === 'Joey') state.user = ACCOUNTS.Joey;
+        } catch (e) {
+          state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
+        }
       }
 
-      function getCurrentUnfinishedCount() {
-        return state.cases.filter((c) => c.status !== 'Submitted' && c.status !== 'Finished').length;
+      function saveCases() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cases));
+        } catch (e) {}
       }
 
       function renderStatusBadge(status) {
@@ -533,1138 +279,668 @@
         return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cfg.badge}">${escapeHtml(status)}</span>`;
       }
 
-      function getCaseTypeDisplayLabel(id) {
-        const found = CURRENT_CASE_TYPE_OPTIONS.find((o) => o.id === id);
-        return found ? found.label : id || '';
-      }
-
-      // =========================================================
-      // STORAGE & FIREBASE SYNC
-      // =========================================================
-      function loadState() {
-        try {
-          const savedCases = localStorage.getItem(STORAGE_KEY);
-          if (savedCases) {
-            const parsed = JSON.parse(savedCases);
-            state.cases = Array.isArray(parsed) && parsed.length > 0 ? parsed : JSON.parse(JSON.stringify(INITIAL_CASES));
-          } else {
-            state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
-          }
-          state.cases = state.cases.map((c) => ({
-            ...c,
-            district: normalizeDistrict(c.district),
-            types: (c.types || []).filter((t) => t === 'PT' || t === 'MT').length > 0
-              ? (c.types || []).filter((t) => t === 'PT' || t === 'MT')
-              : ['PT'],
-            labResult: Boolean(c.labResult),
-            remarks: Array.isArray(c.remarks) ? c.remarks : []
-          }));
-          const savedSession = sessionStorage.getItem(SESSION_KEY);
-          if (savedSession && ACCOUNTS[savedSession]) {
-            state.user = ACCOUNTS[savedSession];
-          }
-        } catch (err) {
-          state.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
-        }
-      }
-
-      function syncAllDataToFirebase() {
-        try {
-          if (window.ReportHubFirebase && window.ReportHubFirebase.ready) {
-            window.ReportHubFirebase.saveStateToCloud({
-              cases: state.cases,
-              notifications: state.notifications
-            });
-          }
-        } catch (e) {}
-      }
-
-      function saveCases() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cases)); } catch (e) {}
-        syncAllDataToFirebase();
-      }
-
-      function saveSession() {
-        try {
-          if (state.user) sessionStorage.setItem(SESSION_KEY, state.user.id);
-          else sessionStorage.removeItem(SESSION_KEY);
-        } catch (e) {}
-      }
-
-      window.__reportHubSetSyncStatus = function (status) {
-        state.syncStatus = status;
-        render();
-      };
-
-      window.__reportHubPushCurrentState = function () {
-        syncAllDataToFirebase();
-      };
-
-      window.__reportHubApplyRemoteState = function (remote) {
-        try {
-          if (typeof remote.casesJson === 'string') {
-            const parsedCases = JSON.parse(remote.casesJson);
-            if (Array.isArray(parsedCases) && parsedCases.length > 0) {
-              state.cases = parsedCases.map((c) => ({
-                ...c,
-                district: normalizeDistrict(c.district),
-                labResult: Boolean(c.labResult),
-                remarks: Array.isArray(c.remarks) ? c.remarks : []
-              }));
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cases));
-              state.syncStatus = 'synced';
-              render();
-            }
-          }
-        } catch (err) {}
-      };
-
-      // =========================================================
-      // BATCH DETECTION & BACKUP / EXPORT
-      // =========================================================
       function parseBatchText(text) {
         if (!text || !text.trim()) return [];
-        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-        let detectedDate = formatTodayDate();
         const dateMatch = text.match(/(\d{4}-\d{2}-\d{2})/);
-        if (dateMatch) detectedDate = dateMatch[1];
-
+        const defaultDate = dateMatch ? dateMatch[1] : formatTodayDate();
+        const caseRegex = /\b(?:RYT|RKT|RSSP|SSP|DS)-[A-Z0-9-]+\b/gi;
         const results = [];
         const seen = new Set();
-        lines.forEach((line) => {
-          const matches = line.match(/[A-Z]{2,5}-\d{4}-\d{2,4}/gi) || [];
+
+        text.split(/\r?\n/).forEach((line) => {
+          const matches = Array.from(line.matchAll(caseRegex));
           matches.forEach((m) => {
-            const caseNo = m.toUpperCase();
+            const caseNo = m[0].toUpperCase();
             if (seen.has(caseNo)) return;
             seen.add(caseNo);
+
             let district = 'Others';
-            if (caseNo.startsWith('RSSP-') || caseNo.startsWith('SSP-')) district = 'SSP';
-            else if (caseNo.startsWith('RYT-')) district = 'RYT';
+            if (caseNo.startsWith('RYT-')) district = 'RYT';
             else if (caseNo.startsWith('RKT-')) district = 'RKT';
-            results.push({ caseNo, district, assignmentDate: detectedDate });
+            else if (caseNo.startsWith('RSSP-') || caseNo.startsWith('SSP-')) district = 'SSP';
+
+            const before = line.slice(0, m.index);
+            const after = line.slice(m.index + m[0].length);
+
+            const urgent = /(?:急|\burgent\b)/i.test(before) || /(?:急|\burgent\b)/i.test(after);
+            const cleanedAfter = after
+              .replace(/(?:急|\burgent\b)/gi, '')
+              .replace(/[\s,.;:()\[\]{}\-–—/]+/g, '')
+              .trim();
+            const pending = cleanedAfter.length > 0;
+
+            results.push({ caseNo, district, assignmentDate: defaultDate, urgent, pending });
           });
         });
-        return results;
-      }
 
-      function downloadAllPageDataBackup() {
-        try {
-          const payload = {
-            exportedAt: new Date().toISOString(),
-            casesCount: state.cases.length,
-            cases: state.cases
-          };
-          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `Report_Hub_Backup_${formatTodayDate()}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showToast('Backup downloaded');
-        } catch (err) {
-          showToast('Failed to download backup');
-        }
+        return results;
       }
 
       function exportMonthlySummaryToExcel() {
         try {
-          const scopedCases =
-            state.summaryMonth === 'ALL'
-              ? getSortedCases(state.cases)
-              : getSortedCases(
-                  state.cases.filter(
-                    (c) =>
-                      c.assignedMonth === state.summaryMonth ||
-                      (c.assignmentDate && c.assignmentDate.startsWith(state.summaryMonth)) ||
-                      (c.submissionDate && c.submissionDate.startsWith(state.summaryMonth))
-                  )
-                );
-
-          const rows = scopedCases.map((c, idx) => {
-            const subDate = getCaseSubmissionDate(c);
-            const dayCount = getDaysBetweenDates(c.assignmentDate, subDate);
-            const feeInfo = calculateCaseFee(c);
-            return {
-              '#': idx + 1,
-              'Case No.': c.caseNo || '',
-              District: c.district || '',
-              'Report Type': getCaseTypeDisplayLabel(c.caseTypeLabel),
-              'Case Type': (c.types || []).join(', '),
-              'Assignment Date': c.assignmentDate ? formatDisplayDate(c.assignmentDate) : '',
-              'Submission Date': subDate ? formatDisplayDate(subDate) : '',
-              Days: dayCount !== null ? dayCount : '',
-              Fee: feeInfo.total,
-              Status: c.status || ''
-            };
+          if (typeof XLSX === 'undefined') {
+            showToast('Excel library unavailable.');
+            return;
+          }
+          // Only include submitted cases whose submission date falls in the selected month
+          const scoped = state.cases.filter((c) => {
+            const sub = getCaseSubmissionDate(c);
+            if (!sub || c.status !== 'Submitted') return false;
+            if (state.summaryMonth !== 'ALL' && sub.slice(0, 7) !== state.summaryMonth) {
+              return false;
+            }
+            return true;
           });
 
-          if (typeof XLSX !== 'undefined') {
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Summary');
-            XLSX.writeFile(wb, `Report_Hub_Summary_${state.summaryMonth}.xlsx`);
-            showToast('Exported Summary to Excel');
-          } else {
-            showToast('Excel library unavailable');
+          const headers = [
+            '#',
+            'Case No.',
+            'District',
+            'Contract No.',
+            'Case Type',
+            'Assignment Date',
+            'Submission Date',
+            'Days',
+            'Charge'
+          ];
+
+          function buildWorksheet(casesList) {
+            const sortedCases = [...casesList].sort((a, b) => {
+              const subA = getCaseSubmissionDate(a) || '9999-12-31';
+              const subB = getCaseSubmissionDate(b) || '9999-12-31';
+              if (subA !== subB) return subA.localeCompare(subB);
+              return (a.caseNo || '').localeCompare(b.caseNo || '');
+            });
+
+            const rows = sortedCases.map((c, idx) => {
+              const sub = getCaseSubmissionDate(c);
+              const days = calcDaysBetween(c.assignmentDate, sub);
+              let contractNo = '';
+              if (c.district === 'RYT' || c.district === 'RKT') contractNo = '5ON123';
+              else if (c.district === 'SSP') contractNo = '5OM128';
+
+              return {
+                '#': idx + 1,
+                'Case No.': c.caseNo,
+                District: c.district,
+                'Contract No.': contractNo,
+                'Case Type': (c.types || []).join(', '),
+                'Assignment Date': formatDisplayDate(c.assignmentDate),
+                'Submission Date': formatDisplayDate(sub),
+                Days: days !== null ? `${days}d` : '—',
+                Charge: calculateCaseFee(c)
+              };
+            });
+
+            // Leave one blank row space after the info rows
+            rows.push({
+              '#': '',
+              'Case No.': '',
+              District: '',
+              'Contract No.': '',
+              'Case Type': '',
+              'Assignment Date': '',
+              'Submission Date': '',
+              Days: '',
+              Charge: ''
+            });
+
+            // Append total row at the bottom with the sum of charges
+            const totalFeeSum = rows.reduce((sum, r) => sum + (Number(r.Charge) || 0), 0);
+            rows.push({
+              '#': '',
+              'Case No.': '',
+              District: '',
+              'Contract No.': '',
+              'Case Type': '',
+              'Assignment Date': '',
+              'Submission Date': '',
+              Days: 'Total',
+              Charge: totalFeeSum
+            });
+
+            const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+
+            // Bold both the "Total" label and the sum amount cell
+            const totalRowNumber = rows.length + 1; // +1 for header row
+            const totalLabelRef = `H${totalRowNumber}`;
+            const totalFeeRef = `I${totalRowNumber}`;
+            if (ws[totalLabelRef]) {
+              ws[totalLabelRef].s = Object.assign({}, ws[totalLabelRef].s, { font: { bold: true } });
+            }
+            if (ws[totalFeeRef]) {
+              ws[totalFeeRef].s = Object.assign({}, ws[totalFeeRef].s, { font: { bold: true } });
+            }
+
+            // Freeze row 1 (header row)
+            ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+            ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+
+            // Auto-fit column widths to cell contents
+            ws['!cols'] = headers.map((header) => {
+              const maxLen = rows.reduce((acc, row) => {
+                const val = row[header] !== undefined && row[header] !== null ? String(row[header]) : '';
+                return Math.max(acc, val.length);
+              }, header.length);
+              return { wch: maxLen + 4 };
+            });
+
+            return ws;
           }
-        } catch (err) {
-          showToast('Failed to export Excel');
-        }
-      }
 
-      // =========================================================
-      // AUTHENTICATION & WORKFLOW ACTIONS
-      // =========================================================
-      function enterAccount(accountKey) {
-        const acct = ACCOUNTS[accountKey];
-        if (!acct) return;
-        state.pendingAccountKey = accountKey;
-        state.loginPasswordInput = '';
-        state.loginError = '';
-        state.loginShake = false;
-        render();
-        setTimeout(() => {
-          const inp = document.getElementById('account-password-input');
-          if (inp) inp.focus();
-        }, 30);
-      }
+          const wb = XLSX.utils.book_new();
 
-      function handlePasswordLoginSubmit(e) {
-        e.preventDefault();
-        const acct = ACCOUNTS[state.pendingAccountKey];
-        if (!acct) return;
-        if (state.loginPasswordInput === acct.password) {
-          state.user = acct;
-          state.pendingAccountKey = null;
-          state.loginPasswordInput = '';
-          state.loginError = '';
-          state.activeTab = 'current';
-          saveSession();
-          render();
-        } else {
-          state.loginError = 'Incorrect password. Please try again.';
-          state.loginShake = true;
-          render();
-          setTimeout(() => { state.loginShake = false; }, 400);
-        }
-      }
-
-      function handleLogout() {
-        state.user = null;
-        state.pendingAccountKey = null;
-        state.loginPasswordInput = '';
-        state.loginError = '';
-        state.activeTab = 'current';
-        state.mobileSheetOpen = false;
-        saveSession();
-        render();
-      }
-
-      function updateCaseStatus(caseId, newStatus) {
-        const item = state.cases.find((c) => c.id === caseId);
-        if (!item || item.status === newStatus) return;
-        const oldStatus = item.status;
-        item.status = newStatus;
-        item.updatedAt = formatNowTimestamp();
-        if (newStatus === 'Submitted' && !item.submissionDate) {
-          item.submissionDate = formatTodayDate();
-        }
-        item.remarks.unshift({
-          id: 'rem-' + Date.now(),
-          author: state.user ? state.user.name : 'Joey',
-          text: `Status updated from ${oldStatus} to ${newStatus}.`,
-          timestamp: item.updatedAt
-        });
-        saveCases();
-        showToast(`${item.caseNo} → ${newStatus}`);
-      }
-
-      function toggleCasePending(caseId) {
-        const item = state.cases.find((c) => c.id === caseId);
-        if (!item) return;
-        item.pending = !item.pending;
-        item.updatedAt = formatNowTimestamp();
-        item.remarks.unshift({
-          id: 'rem-' + Date.now(),
-          author: state.user ? state.user.name : 'Joey',
-          text: item.pending ? 'Flagged as Pending.' : 'Cleared Pending flag.',
-          timestamp: item.updatedAt
-        });
-        saveCases();
-        showToast(`${item.caseNo} ${item.pending ? 'marked Pending' : 'Pending cleared'}`);
-      }
-
-      function startNewAssign() {
-        state.editingCaseId = null;
-        state.activeTab = 'assign';
-        state.form = {
-          caseNo: '',
-          district: 'RYT',
-          personInCharge: 'Karen',
-          types: ['PT'],
-          caseTypeLabel: '',
-          urgent: false,
-          pending: false,
-          labResult: false,
-          assignmentDate: formatTodayDate(),
-          submissionDate: '',
-          remark: '',
-          error: ''
-        };
-        render();
-      }
-
-      function startEditCase(caseId) {
-        const item = state.cases.find((c) => c.id === caseId);
-        if (!item) return;
-        state.editingCaseId = item.id;
-        state.activeTab = 'assign';
-        state.mobileSheetOpen = false;
-        state.form = {
-          caseNo: item.caseNo || '',
-          district: item.district || 'RYT',
-          personInCharge: item.personInCharge || 'Karen',
-          types: [...(item.types || ['PT'])],
-          caseTypeLabel: item.caseTypeLabel || '',
-          urgent: Boolean(item.urgent),
-          pending: Boolean(item.pending),
-          labResult: Boolean(item.labResult),
-          assignmentDate: item.assignmentDate || formatTodayDate(),
-          submissionDate: item.submissionDate || '',
-          remark: '',
-          error: ''
-        };
-        render();
-      }
-
-      function handleAssignSubmit(e) {
-        e.preventDefault();
-        const caseNo = state.form.caseNo.trim();
-        if (!caseNo) {
-          state.form.error = 'Please enter a Case No.';
-          render();
-          return;
-        }
-        if (!state.form.types || state.form.types.length === 0) {
-          state.form.error = 'Please select at least one Type of Case (PT / MT).';
-          render();
-          return;
-        }
-
-        const nowStr = formatNowTimestamp();
-        const assignDate = state.form.assignmentDate || formatTodayDate();
-        const derivedMonth = assignDate.slice(0, 7);
-
-        if (state.editingCaseId) {
-          const existing = state.cases.find((c) => c.id === state.editingCaseId);
-          if (existing) {
-            existing.caseNo = caseNo;
-            existing.district = state.form.district;
-            existing.personInCharge = state.form.personInCharge;
-            existing.types = [...state.form.types];
-            existing.caseTypeLabel = state.form.caseTypeLabel || '';
-            existing.urgent = Boolean(state.form.urgent);
-            existing.pending = Boolean(state.form.pending);
-            existing.labResult = Boolean(state.form.labResult);
-            existing.assignmentDate = assignDate;
-            existing.submissionDate = state.form.submissionDate || '';
-            existing.assignedMonth = derivedMonth;
-            existing.updatedAt = nowStr;
-            if (state.form.remark.trim()) {
-              existing.remarks.unshift({
-                id: 'rem-' + Date.now(),
-                author: 'Joey',
-                text: state.form.remark.trim(),
-                timestamp: nowStr
+          if (state.summaryMonth === 'ALL') {
+            // Group submitted cases by month (YYYY-MM) and create a separate sheet named "DDD YYYY"
+            const byMonth = {};
+            scoped.forEach((c) => {
+              const ym = getCaseSubmissionDate(c).slice(0, 7);
+              if (!byMonth[ym]) byMonth[ym] = [];
+              byMonth[ym].push(c);
+            });
+            const monthKeys = Object.keys(byMonth).sort();
+            if (monthKeys.length === 0) {
+              XLSX.utils.book_append_sheet(wb, buildWorksheet([]), 'Summary');
+            } else {
+              monthKeys.forEach((ym) => {
+                const sheetName = formatMonthLabel(ym); // e.g., "Dec 2026"
+                XLSX.utils.book_append_sheet(wb, buildWorksheet(byMonth[ym]), sheetName);
               });
             }
-            state.selectedCaseId = existing.id;
+          } else {
+            const sheetName = formatMonthLabel(state.summaryMonth);
+            XLSX.utils.book_append_sheet(wb, buildWorksheet(scoped), sheetName);
           }
-          state.editingCaseId = null;
-          state.activeTab = 'current';
-          saveCases();
-          showToast(`Updated ${caseNo}`);
-          return;
+
+          const monthLabel =
+            state.summaryMonth === 'ALL'
+              ? 'AllMonths'
+              : formatMonthLabel(state.summaryMonth).replace(/\s+/g, '');
+          XLSX.writeFile(wb, `Joey_Report_${monthLabel}.xlsx`);
+          showToast('Exported Summary to Excel');
+        } catch (err) {
+          showToast('Export failed.');
         }
-
-        const newCase = {
-          id: 'case-' + Date.now(),
-          caseNo,
-          district: state.form.district,
-          personInCharge: state.form.personInCharge,
-          types: [...state.form.types],
-          caseTypeLabel: state.form.caseTypeLabel || '',
-          urgent: Boolean(state.form.urgent),
-          pending: Boolean(state.form.pending),
-          labResult: Boolean(state.form.labResult),
-          status: 'Assigned',
-          assignedMonth: derivedMonth,
-          assignmentDate: assignDate,
-          submissionDate: '',
-          updatedAt: nowStr,
-          remarks: state.form.remark.trim()
-            ? [{ id: 'rem-' + Date.now(), author: 'Joey', text: state.form.remark.trim(), timestamp: nowStr }]
-            : []
-        };
-        state.cases.unshift(newCase);
-        state.selectedCaseId = newCase.id;
-        state.activeTab = 'current';
-        saveCases();
-        showToast(`Assigned ${caseNo}`);
       }
 
-      function deleteCase(caseId) {
-        const idx = state.cases.findIndex((c) => c.id === caseId);
-        if (idx === -1) return;
-        const removed = state.cases[idx];
-        state.cases.splice(idx, 1);
-        state.confirmDeleteId = null;
-        state.selectedCaseId = state.cases.length > 0 ? state.cases[0].id : null;
-        state.mobileSheetOpen = false;
-        saveCases();
-        showToast(`Deleted ${removed.caseNo}`);
+      function getSummaryScopedCases() {
+        return state.cases
+          .filter((c) => {
+            if (state.summaryMonth !== 'ALL') {
+              const m = (c.assignmentDate || '').slice(0, 7);
+              if (m !== state.summaryMonth) return false;
+            }
+            if (state.financeBucket === 'SETTLED' && c.status !== 'Submitted') return false;
+            if (state.financeBucket === 'UPCOMING' && c.status === 'Submitted') return false;
+            return true;
+          })
+          .sort((a, b) => {
+            const subA = getCaseSubmissionDate(a);
+            const subB = getCaseSubmissionDate(b);
+            if (!subA && !subB) return (a.caseNo || '').localeCompare(b.caseNo || '');
+            if (!subA) return 1;
+            if (!subB) return -1;
+            if (subA !== subB) return subB.localeCompare(subA);
+            return (a.caseNo || '').localeCompare(b.caseNo || '');
+          });
+      }
+
+      function getAllMonths() {
+        const s = new Set(['2026-10', '2026-11', '2026-12']);
+        state.cases.forEach((c) => {
+          if (c.assignmentDate && c.assignmentDate.length >= 7) s.add(c.assignmentDate.slice(0, 7));
+          if (c.submissionDate && c.submissionDate.length >= 7) s.add(c.submissionDate.slice(0, 7));
+        });
+        return Array.from(s).sort();
       }
 
       // =========================================================
-      // UI COMPONENTS
+      // VIEWS
       // =========================================================
-      function renderBrandEmblem(sizeClass = 'w-11 h-11') {
-        return `
-          <div class="${sizeClass} rounded-2xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center shadow-xs shrink-0">
-            <svg class="w-6 h-6 text-[#9A7732]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M12 2L4 7v10l8 5 8-5V7l-8-5z"></path>
-              <path d="M12 22V12"></path>
-              <path d="M20 7l-8 5-8-5"></path>
-            </svg>
-          </div>
-        `;
-      }
-
-      function renderPreviewSwitcher() {
-        return `
-          <div class="bg-[#F4EFE6] border-b border-[#E5DEC9] px-4 py-1.5 flex items-center justify-between text-[11px]">
-            <span class="font-bold tracking-wider uppercase text-[#8B6B2E]">Report Hub</span>
-            <div class="flex items-center gap-2">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-white/80 border border-[#E5DEC9] text-[11px] font-semibold text-slate-700">
-                <span class="w-2 h-2 rounded-full ${
-                  state.syncStatus === 'synced'
-                    ? 'bg-emerald-500'
-                    : state.syncStatus === 'syncing'
-                    ? 'bg-amber-500'
-                    : 'bg-rose-500'
-                }"></span>
-                <span>${
-                  state.syncStatus === 'synced'
-                    ? 'Synced'
-                    : state.syncStatus === 'syncing'
-                    ? 'Syncing...'
-                    : 'Offline'
-                }</span>
-              </span>
-              <button
-                type="button"
-                data-action="download-backup"
-                title="Download backup"
-                class="p-1.5 rounded-lg bg-white/80 hover:bg-[#F9F3E6] text-slate-700 hover:text-[#8B6B2E] border border-[#E5DEC9] cursor-pointer"
-              >
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-              </button>
-            </div>
-          </div>
-        `;
-      }
-
       function renderLoginScreen() {
-        const pendingAcct = state.pendingAccountKey ? ACCOUNTS[state.pendingAccountKey] : null;
         return `
-          <div class="min-h-screen flex flex-col bg-[#FBF9F5]">
-            ${renderPreviewSwitcher()}
-            <div class="flex-1 flex items-center justify-center px-4 py-10">
-              <div class="w-full max-w-md bg-white border border-[#E5DEC9] rounded-3xl p-7 sm:p-9 shadow-sm animate-fade-in">
-                <div class="flex flex-col items-center text-center">
-                  ${renderBrandEmblem('w-14 h-14')}
-                  <h1 class="font-serif-editorial text-3xl font-bold text-slate-800 mt-4">Report Hub</h1>
+          <div class="min-h-screen flex items-center justify-center px-4 py-10 bg-[#FBF9F5]">
+            <div class="w-full max-w-md bg-white border border-[#E5DEC9] rounded-3xl p-8 shadow-sm animate-fade-in">
+              <div class="flex flex-col items-center text-center">
+                <div class="w-14 h-14 rounded-2xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center shadow-xs p-2">
+                  <img src="https://raw.githubusercontent.com/dsreportj/reporthub/ab8e604a8b8370532f905aca514b347fa4ad1a6e/report.png" alt="Report Hub" class="w-full h-full object-contain" />
+                </div>
+                <h1 class="font-serif-editorial text-3xl font-bold text-slate-800 mt-4">Report Hub</h1>
+              </div>
+
+              <div class="mt-7 pt-6 border-t border-[#EFE9DC]">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center mb-3.5">
+                  Workspace Account
+                </div>
+                <div class="flex justify-center">
+                  <button
+                    type="button"
+                    data-action="enter-account"
+                    data-account="Joey"
+                    class="w-44 py-4 px-4 rounded-2xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-2 ${
+                      state.pendingAccountKey === 'Joey'
+                        ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/40'
+                        : 'bg-[#FBF9F5] border-[#E5DEC9] hover:border-[#C5A059]'
+                    }"
+                  >
+                    <span class="w-12 h-12 rounded-full bg-white border border-[#C5A059]/60 flex items-center justify-center text-base font-bold text-[#8B6B2E] shadow-xs">
+                      J
+                    </span>
+                    <span class="text-sm font-bold text-slate-800">Joey</span>
+                  </button>
                 </div>
 
-                <div class="mt-7 pt-6 border-t border-[#EFE9DC]">
-                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center mb-3.5">
-                    Workspace Account
-                  </label>
-                  <div class="flex justify-center">
-                    <button
-                      type="button"
-                      data-action="enter-account"
-                      data-account="Joey"
-                      class="w-40 py-4 px-4 rounded-2xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-2 ${
-                        state.pendingAccountKey === 'Joey'
-                          ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/40 shadow-xs'
-                          : 'bg-[#FBF9F5] border-[#E5DEC9] hover:border-[#C5A059] hover:bg-[#F9F5EC]'
-                      }"
-                    >
-                      <span class="w-11 h-11 rounded-full bg-white border border-[#C5A059] flex items-center justify-center text-sm font-bold text-[#8B6B2E] shadow-2xs">J</span>
-                      <span class="text-sm font-bold text-slate-800">Joey</span>
-                    </button>
-                  </div>
-
-                  ${
-                    pendingAcct
-                      ? `
-                    <form id="account-password-form" class="mt-5 pt-5 border-t border-[#EFE9DC] space-y-3.5 animate-fade-in ${state.loginShake ? 'animate-shake' : ''}">
-                      <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-slate-800">Unlock Joey's Workspace</span>
-                        <button type="button" data-action="cancel-account-password" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Cancel</button>
-                      </div>
-                      ${state.loginError ? `<p class="text-xs font-semibold text-rose-600">${escapeHtml(state.loginError)}</p>` : ''}
-                      <div class="flex items-center gap-2">
-                        <input
-                          type="password"
-                          id="account-password-input"
-                          value="${escapeHtml(state.loginPasswordInput)}"
-                          placeholder="Enter password..."
-                          class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white"
-                        />
-                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-bold cursor-pointer shrink-0">Enter</button>
-                      </div>
-                    </form>
-                  `
-                      : ''
-                  }
-                </div>
+                ${
+                  state.pendingAccountKey === 'Joey'
+                    ? `
+                  <form id="account-password-form" class="mt-5 pt-5 border-t border-[#EFE9DC] space-y-3 ${state.loginShake ? 'animate-shake' : ''}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-800">Unlock Joey's Workspace</span>
+                      <button type="button" data-action="cancel-pw" class="text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer">Cancel</button>
+                    </div>
+                    ${state.loginError ? `<p class="text-xs font-semibold text-rose-600">${escapeHtml(state.loginError)}</p>` : ''}
+                    <div class="flex gap-2">
+                      <input type="password" id="account-password-input" value="${escapeHtml(state.loginPasswordInput)}" placeholder="Enter password" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm focus:outline-none focus:border-[#C5A059]" />
+                      <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-bold cursor-pointer">Enter</button>
+                    </div>
+                  </form>
+                `
+                    : ''
+                }
               </div>
             </div>
           </div>
         `;
       }
 
-      function renderNavbar(mobile) {
+      function renderNavbar() {
         const tabs = [
-          { id: 'current', label: 'Current', badge: getCurrentUnfinishedCount() },
-          { id: 'assign', label: 'Assignment' },
+          { id: 'current', label: 'Current' },
           { id: 'summary', label: 'Summary' },
+          { id: 'assign', label: 'Assignment' },
           { id: 'calendar', label: 'Calendar' },
-          { id: 'overview', label: 'Details' }
+          { id: 'details', label: 'Details' }
         ];
-
         return `
           <header class="bg-white/95 backdrop-blur border-b border-[#E5DEC9] sticky top-0 z-30">
-            <div class="max-w-[1440px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-              <div class="flex items-center gap-3">
-                ${renderBrandEmblem('w-9 h-9')}
-                <span class="font-serif-editorial text-lg font-bold text-slate-800 tracking-tight">Report Hub</span>
+            <div class="max-w-[1400px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center p-1.5">
+                  <img src="https://raw.githubusercontent.com/dsreportj/reporthub/ab8e604a8b8370532f905aca514b347fa4ad1a6e/report.png" alt="Report Hub" class="w-full h-full object-contain" />
+                </div>
+                <span class="font-serif-editorial text-lg font-bold text-slate-800">Report Hub</span>
               </div>
 
-              ${
-                !mobile
-                  ? `<nav class="flex items-center gap-1.5 bg-[#FBF9F5] p-1 rounded-2xl border border-[#E5DEC9]">
-                      ${tabs
-                        .map(
-                          (t) => `
-                        <button
-                          type="button"
-                          data-action="switch-tab"
-                          data-tab="${t.id}"
-                          class="px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                            state.activeTab === t.id
-                              ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059] shadow-xs'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }"
-                        >
-                          <span>${escapeHtml(t.label)}</span>
-                          ${
-                            t.badge && t.badge > 0
-                              ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-600 text-white">${t.badge}</span>`
-                              : ''
-                          }
-                        </button>
-                      `
-                        )
-                        .join('')}
-                    </nav>`
-                  : ''
-              }
+              <nav class="hidden md:flex items-center gap-1 bg-[#FBF9F5] p-1 rounded-2xl border border-[#E5DEC9]">
+                ${tabs
+                  .map(
+                    (t) => `
+                  <button
+                    type="button"
+                    data-action="switch-tab"
+                    data-tab="${t.id}"
+                    class="px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      state.activeTab === t.id
+                        ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059]'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }"
+                  >${escapeHtml(t.label)}</button>
+                `
+                  )
+                  .join('')}
+              </nav>
 
-              <div class="flex items-center gap-2.5">
-                <div class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold text-slate-800">
-                  ${escapeHtml(state.user.name)}
-                </div>
-                <button
-                  type="button"
-                  data-action="logout"
-                  class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-[#E5DEC9] hover:border-rose-200 text-xs font-semibold cursor-pointer"
-                >Lock</button>
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold text-slate-800">Joey</span>
+                <button type="button" data-action="logout" class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-[#E5DEC9] text-xs font-semibold cursor-pointer">Lock</button>
               </div>
             </div>
           </header>
         `;
       }
 
-      // =========================================================
-      // CURRENT VIEW (WITH BOTH CLICKABLE COUNT ROWS)
-      // =========================================================
-      function renderCurrentView(mobile) {
-        const activeCases = getSortedCases(
-          state.cases.filter((c) => c.status !== 'Submitted' && c.status !== 'Finished')
-        );
-
-        const assignedCount = activeCases.filter((c) => c.status === 'Assigned').length;
-        const urgentCount = activeCases.filter((c) => c.urgent).length;
-        const reviewingCount = activeCases.filter((c) => c.status === 'Reviewing').length;
-        const pendingCount = activeCases.filter((c) => c.pending).length;
-
-        const filtered = activeCases.filter((c) => {
-          if (state.currentFilter === 'ASSIGNED' && c.status !== 'Assigned') return false;
-          if (state.currentFilter === 'URGENT' && !c.urgent) return false;
-          if (state.currentFilter === 'REVIEWING' && c.status !== 'Reviewing') return false;
-          if (state.currentFilter === 'PENDING' && !c.pending) return false;
-          if (state.currentTypeFilter && c.caseTypeLabel !== state.currentTypeFilter) return false;
-          return true;
-        });
-
-        const selectedCase = state.cases.find((c) => c.id === state.selectedCaseId) || null;
-
-        const row1 = [
-          { id: 'ASSIGNED', label: 'Assigned', count: assignedCount, dot: 'bg-slate-600' },
-          { id: 'URGENT', label: 'Urgent', count: urgentCount, dot: 'bg-rose-600' },
-          { id: 'REVIEWING', label: 'Reviewing', count: reviewingCount, dot: 'bg-indigo-600' },
-          { id: 'PENDING', label: 'Pending', count: pendingCount, dot: 'bg-orange-600' }
+      function renderMobileNav() {
+        const tabs = [
+          { id: 'current', label: 'Current', icon: '<rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect>' },
+          { id: 'summary', label: 'Summary', icon: '<line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>' },
+          { id: 'assign', label: 'Assignment', isPrimaryPlus: true, icon: '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>' },
+          { id: 'calendar', label: 'Calendar', icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>' },
+          { id: 'details', label: 'Details', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline>' }
         ];
-
         return `
-          <div class="space-y-4 animate-fade-in">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              ${row1
-                .map((k) => {
-                  const active = state.currentFilter === k.id;
+          <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#E5DEC9] px-2 py-1.5 flex items-end justify-around shadow-lg">
+            ${tabs
+              .map((t) => {
+                if (t.isPrimaryPlus) {
                   return `
-                  <button
-                    type="button"
-                    data-action="toggle-current-filter"
-                    data-filter="${k.id}"
-                    class="p-4 rounded-2xl border text-left transition cursor-pointer ${
-                      active
-                        ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/40'
-                        : 'bg-white border-[#E5DEC9] hover:border-[#C5A059]'
-                    }"
-                  >
-                    <div class="flex items-center justify-between">
-                      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</span>
-                      <span class="w-2 h-2 rounded-full ${k.dot}"></span>
-                    </div>
-                    <div class="mt-1.5 text-2xl font-bold text-slate-800">${k.count}</div>
-                  </button>
-                `;
-                })
-                .join('')}
-            </div>
-
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              ${CURRENT_CASE_TYPE_OPTIONS.map((opt) => {
-                const cnt = activeCases.filter((c) => c.caseTypeLabel === opt.id).length;
-                const active = state.currentTypeFilter === opt.id;
+                    <button
+                      type="button"
+                      data-action="switch-tab"
+                      data-tab="${t.id}"
+                      class="flex flex-col items-center justify-center -mt-5 px-2 cursor-pointer"
+                    >
+                      <span class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md border transition ${
+                        state.activeTab === t.id
+                          ? 'bg-[#9A7732] text-white border-[#8B6B2E]'
+                          : 'bg-[#C5A059] text-white border-[#B38E47]'
+                      }">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg>
+                      </span>
+                      <span class="text-[10px] font-bold mt-1 ${
+                        state.activeTab === t.id ? 'text-[#8B6B2E]' : 'text-slate-700'
+                      }">${t.label}</span>
+                    </button>
+                  `;
+                }
                 return `
                   <button
                     type="button"
-                    data-action="toggle-current-type-filter"
-                    data-type-filter="${escapeHtml(opt.id)}"
-                    class="px-4 py-3 rounded-2xl border text-left transition cursor-pointer flex items-center justify-between ${
-                      active
-                        ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/40'
-                        : 'bg-white border-[#E5DEC9] hover:border-[#C5A059]'
+                    data-action="switch-tab"
+                    data-tab="${t.id}"
+                    class="flex flex-col items-center py-1 px-2.5 rounded-xl cursor-pointer ${
+                      state.activeTab === t.id ? 'text-[#8B6B2E] font-bold' : 'text-slate-500'
                     }"
                   >
-                    <span class="text-xs font-bold text-slate-700">${escapeHtml(opt.label)}</span>
-                    <span class="text-lg font-bold text-[#8B6B2E]">${cnt}</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg>
+                    <span class="text-[10px] mt-0.5">${t.label}</span>
                   </button>
                 `;
-              }).join('')}
-            </div>
-
-            <div class="grid grid-cols-1 ${state.showDetailsPanel && selectedCase && !mobile ? 'lg:grid-cols-12' : ''} gap-5 items-start">
-              <div class="${state.showDetailsPanel && selectedCase && !mobile ? 'lg:col-span-7' : ''} space-y-2.5">
-                ${
-                  filtered.length === 0
-                    ? `<div class="bg-white border border-[#E5DEC9] rounded-2xl p-10 text-center text-xs text-slate-500">No active cases match this filter.</div>`
-                    : filtered
-                        .map(
-                          (c) => `
-                      <div
-                        data-action="select-case"
-                        data-id="${c.id}"
-                        class="p-4 rounded-2xl bg-white border transition cursor-pointer ${
-                          state.selectedCaseId === c.id ? 'border-[#C5A059] bg-[#F9F3E6]/40' : 'border-[#E5DEC9] hover:border-[#C5A059]'
-                        }"
-                      >
-                        <div class="flex items-start justify-between gap-2">
-                          <div>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                              <span class="text-sm font-bold text-slate-800">${escapeHtml(c.caseNo)}</span>
-                              ${c.urgent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300">Urgent</span>` : ''}
-                              ${c.pending ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-300">Pending</span>` : ''}
-                              ${c.labResult ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">Lab result</span>` : ''}
-                            </div>
-                            <div class="text-[11px] text-slate-500 mt-1">
-                              ${escapeHtml(c.district)} · ${(c.types || []).join(', ')}${c.caseTypeLabel ? ` · ${escapeHtml(getCaseTypeDisplayLabel(c.caseTypeLabel))}` : ''}
-                            </div>
-                          </div>
-                          ${renderStatusBadge(c.status)}
-                        </div>
-                      </div>
-                    `
-                        )
-                        .join('')
-                }
-              </div>
-
-              ${
-                state.showDetailsPanel && selectedCase && !mobile
-                  ? `<div class="lg:col-span-5 bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden">${renderCaseDetailsFullPanel(selectedCase)}</div>`
-                  : ''
-              }
-            </div>
-
-            ${
-              mobile && state.mobileSheetOpen && selectedCase
-                ? `<div class="fixed inset-0 z-40 bg-slate-900/40 flex items-end" data-action="close-mobile-sheet-backdrop">
-                    <div class="w-full max-h-[88vh] overflow-y-auto bg-white rounded-t-3xl border-t border-[#E5DEC9]" onclick="event.stopPropagation()">
-                      ${renderCaseDetailsFullPanel(selectedCase)}
-                    </div>
-                  </div>`
-                : ''
-            }
-          </div>
+              })
+              .join('')}
+          </nav>
         `;
       }
 
-      // =========================================================
-      // CASE DETAILS PANEL (DATE-ONLY SUBMISSION EDITOR)
-      // =========================================================
       function renderCaseDetailsFullPanel(item) {
-        const showExtendedStages = item.status === 'Reviewing';
-        const timelineStages = showExtendedStages ? STATUS_LIST : BASE_TIMELINE_STAGES;
-        const currentIdx = timelineStages.indexOf(item.status);
         const subDate = getCaseSubmissionDate(item);
-        const isEditingSubDate = state.editingSubmissionDateCaseId === item.id;
-
+        const stages = ['Assigned', 'Progress', 'Submitted'];
+        const showReviewOption = item.status === 'Submitted' || item.status === 'Reviewing';
         return `
           <div class="divide-y divide-[#EFE9DC]">
-            <div class="p-5 bg-[#FBF9F5]/90 flex items-start justify-between gap-3">
+            <div class="p-5 bg-[#FBF9F5] flex items-start justify-between gap-3">
               <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="font-serif-editorial text-xl font-bold text-slate-800">${escapeHtml(item.caseNo)}</h3>
                   ${item.urgent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300">Urgent</span>` : ''}
                   ${item.pending ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-300">Pending</span>` : ''}
-                  ${item.labResult ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">Lab result</span>` : ''}
+                  ${item.labResult ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-300">Lab result</span>` : ''}
                 </div>
                 <p class="text-xs text-slate-500 mt-1">
-                  ${escapeHtml(item.district)} · PIC: ${escapeHtml(item.personInCharge || 'Karen')} · ${(item.types || []).join(', ')}${item.caseTypeLabel ? ` · ${escapeHtml(getCaseTypeDisplayLabel(item.caseTypeLabel))}` : ''}
+                  ${escapeHtml(item.district)} · ${escapeHtml(item.personInCharge || 'Karen')} · ${(item.types || []).join(', ')}
+                  ${item.caseTypeLabel ? ` · ${escapeHtml(item.caseTypeLabel === '-ve (ceased)' ? '-ve (Ceased)' : item.caseTypeLabel)}` : ''}
                 </p>
               </div>
-
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" data-action="edit-case" data-id="${item.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-[#F9F3E6] text-[#8B6B2E] border border-[#E5DEC9] cursor-pointer">Edit</button>
                 ${
                   state.confirmDeleteId === item.id
                     ? `<button type="button" data-action="confirm-delete-case" data-id="${item.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white cursor-pointer">Confirm</button>
-                       <button type="button" data-action="cancel-delete-case" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-[#E5DEC9] cursor-pointer">Cancel</button>`
-                    : `<button type="button" data-action="delete-case" data-id="${item.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">Delete</button>`
+                       <button type="button" data-action="cancel-delete-case" class="px-2.5 py-1.5 rounded-xl text-xs bg-white border border-[#E5DEC9] cursor-pointer">No</button>`
+                    : `<button type="button" data-action="delete-case" data-id="${item.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer">Delete</button>`
                 }
-                <button type="button" data-action="close-details-panel" class="px-2 py-1.5 rounded-xl bg-white border border-[#E5DEC9] text-slate-600 cursor-pointer">✕</button>
               </div>
             </div>
 
             <div class="p-5 space-y-5">
               <div class="grid grid-cols-2 gap-3 text-xs">
-                <div class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9]">
-                  <span class="text-[10px] font-bold uppercase text-slate-400">Assignment Date</span>
-                  <div class="mt-1 font-bold text-slate-800">${escapeHtml(item.assignmentDate ? formatDisplayDate(item.assignmentDate) : '—')}</div>
+                <div class="p-3.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9]">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assignment Date</span>
+                  <div class="mt-1 font-bold text-slate-800">${formatDisplayDate(item.assignmentDate)}</div>
                 </div>
-
-                <div class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9]">
-                  <span class="text-[10px] font-bold uppercase text-slate-400">Submission Date</span>
+                <div class="p-3.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9]">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Submission Date</span>
                   ${
-                    isEditingSubDate
-                      ? `<div class="mt-1 space-y-1.5">
-                          <input type="date" id="inline-submission-datetime-input" value="${escapeHtml(subDate ? subDate.slice(0, 10) : '')}" class="w-full px-2 py-1 rounded-lg bg-white border border-[#C5A059] text-xs" />
-                          <div class="flex gap-1.5">
-                            <button type="button" data-action="save-inline-submission-date" data-id="${item.id}" class="px-2 py-1 rounded bg-[#C5A059] text-white text-[10px] font-bold cursor-pointer">Save</button>
-                            <button type="button" data-action="cancel-inline-submission-date" class="px-2 py-1 rounded bg-white border border-[#E5DEC9] text-[10px] cursor-pointer">Cancel</button>
-                          </div>
+                    state.editingSubmissionDate
+                      ? `<div class="mt-1 flex items-center gap-1.5">
+                          <input type="date" id="inline-submission-date" value="${escapeHtml(subDate)}" class="px-2 py-1 rounded border border-[#C5A059] bg-white text-xs w-full" />
+                          <button type="button" data-action="save-sub-date" data-id="${item.id}" class="px-2 py-1 rounded bg-[#C5A059] text-white text-[10px] font-bold cursor-pointer">Save</button>
                         </div>`
-                      : `<div data-action="start-edit-submission-date" data-id="${item.id}" class="mt-1 font-bold text-slate-800 hover:text-[#8B6B2E] cursor-pointer" title="Click to edit">${escapeHtml(subDate ? formatDisplayDate(subDate) : '—')}</div>`
+                      : `<div data-action="edit-sub-date" class="mt-1 font-bold text-slate-800 cursor-pointer hover:text-[#8B6B2E]" title="Click to edit date">${formatDisplayDate(subDate)} ✎</div>`
                   }
                 </div>
               </div>
 
               <div class="p-4 rounded-2xl bg-[#FBF9F5] border border-[#E5DEC9]">
-                <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Workflow Status</h4>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Workflow Status</span>
                   <button
                     type="button"
                     data-action="toggle-case-pending"
                     data-id="${item.id}"
-                    class="px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
                       item.pending ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-orange-800 border-orange-300'
                     }"
                   >${item.pending ? '✓ Pending' : '+ Mark Pending'}</button>
                 </div>
+                <div class="grid grid-cols-3 gap-2">
+                  ${stages
+                    .map((st) => {
+                      const active = item.status === st || (st === 'Submitted' && item.status === 'Reviewing');
+                      const cfg = STATUS_STYLES[st];
+                      return `<button type="button" data-action="set-status" data-id="${item.id}" data-status="${st}" class="py-2 rounded-xl border text-[11px] font-bold cursor-pointer ${active ? cfg.active : 'bg-white text-slate-600 border-[#E5DEC9] hover:border-[#C5A059]'}">${st}</button>`;
+                    })
+                    .join('')}
+                </div>
+                ${
+                  showReviewOption
+                    ? `<div class="mt-3 pt-3 border-t border-[#E5DEC9] flex items-center justify-between gap-2">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                          <input type="checkbox" id="toggle-review-cb" data-id="${item.id}" ${item.status === 'Reviewing' ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+                          <span>Review?</span>
+                        </label>
+                        <span class="text-[11px] font-semibold ${item.status === 'Reviewing' ? 'text-indigo-700' : 'text-slate-400'}">
+                          ${item.status === 'Reviewing' ? 'Currently Reviewing (untick when finished)' : 'Tick to mark as Reviewing'}
+                        </span>
+                      </div>`
+                    : ''
+                }
+              </div>
 
-                <div class="grid grid-cols-${timelineStages.length} gap-2">
-                  ${timelineStages
-                    .map((stage, idx) => {
-                      const cfg = STATUS_STYLES[stage] || STATUS_STYLES.Assigned;
-                      const isCurrent = item.status === stage;
-                      const isDone = currentIdx > idx;
+              <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5">Remarks &amp; Activity Log</h4>
+                <form id="add-remark-form" class="flex gap-2 mb-3">
+                  <input type="text" id="new-remark-input" value="${escapeHtml(state.newRemarkText)}" placeholder="Add remark..." class="flex-1 px-3 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs focus:outline-none focus:border-[#C5A059]" />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-[#C5A059] text-white text-xs font-bold cursor-pointer">Post</button>
+                </form>
+                <div class="space-y-2 max-h-60 overflow-y-auto">
+                  ${(item.remarks || [])
+                    .map((r) => {
+                      const isEditingRem = state.editingRemarkId === r.id;
+                      const dateOnly = (r.timestamp || '').slice(0, 10);
                       return `
-                        <button
-                          type="button"
-                          ${!isCurrent ? `data-action="set-status" data-id="${item.id}" data-status="${stage}"` : 'disabled'}
-                          class="p-2.5 rounded-xl border text-center transition ${
-                            isCurrent ? cfg.nodeActive : isDone ? cfg.nodeDone : 'bg-white text-slate-500 border-[#E5DEC9]'
-                          } ${!isCurrent ? 'hover:border-[#C5A059] cursor-pointer' : 'cursor-default'}"
-                        >
-                          <div class="text-[10px] font-bold opacity-80">${idx + 1}</div>
-                          <div class="text-[11px] font-bold">${escapeHtml(stage)}</div>
-                        </button>
+                        <div class="p-3 rounded-xl bg-[#FBF9F5] border border-[#EFE9DC] text-xs">
+                          <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-bold text-slate-800">${escapeHtml(r.author)}</span>
+                            <div class="flex items-center gap-2">
+                              <span data-action="start-edit-remark" data-remark-id="${r.id}" data-remark-text="${escapeHtml(r.text)}" data-remark-date="${escapeHtml(dateOnly)}" class="text-[10px] text-slate-400 hover:text-[#8B6B2E] cursor-pointer">${escapeHtml(formatDisplayDate(dateOnly))}</span>
+                              ${
+                                state.confirmDeleteRemarkId === r.id
+                                  ? `<button type="button" data-action="confirm-delete-remark" data-id="${item.id}" data-remark-id="${r.id}" class="text-[10px] font-bold text-rose-600 cursor-pointer">Delete?</button>
+                                     <button type="button" data-action="cancel-delete-remark" class="text-[10px] text-slate-500 cursor-pointer">No</button>`
+                                  : `<button type="button" data-action="delete-remark" data-remark-id="${r.id}" class="text-[10px] text-slate-400 hover:text-rose-600 cursor-pointer">Delete</button>`
+                              }
+                            </div>
+                          </div>
+                          ${
+                            isEditingRem
+                              ? `<div class="space-y-1.5 mt-1">
+                                  <input type="date" id="inline-edit-remark-date" value="${escapeHtml(state.editingRemarkDate)}" class="w-full px-2 py-1 rounded border border-[#E5DEC9] bg-white text-[11px]" />
+                                  <input type="text" id="inline-edit-remark-input" value="${escapeHtml(state.editingRemarkText)}" class="w-full px-2 py-1 rounded border border-[#C5A059] bg-white text-xs" />
+                                  <div class="flex gap-1.5">
+                                    <button type="button" data-action="save-edit-remark" data-id="${item.id}" data-remark-id="${r.id}" class="px-2 py-0.5 rounded bg-[#C5A059] text-white text-[10px] font-bold cursor-pointer">Save</button>
+                                    <button type="button" data-action="cancel-edit-remark" class="px-2 py-0.5 rounded bg-white border border-[#E5DEC9] text-[10px] cursor-pointer">Cancel</button>
+                                  </div>
+                                </div>`
+                              : `<p data-action="start-edit-remark" data-remark-id="${r.id}" data-remark-text="${escapeHtml(r.text)}" data-remark-date="${escapeHtml(dateOnly)}" class="text-slate-600 cursor-pointer hover:text-slate-900">${escapeHtml(r.text)}</p>`
+                          }
+                        </div>
                       `;
                     })
                     .join('')}
                 </div>
               </div>
-
-              <div>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5">Remarks</h4>
-                <form id="add-remark-form" class="flex items-center gap-2 mb-3">
-                  <input
-                    type="text"
-                    id="new-remark-input"
-                    value="${escapeHtml(state.newRemarkText)}"
-                    placeholder="Add a remark..."
-                    class="flex-1 px-3 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs focus:outline-none focus:border-[#C5A059] focus:bg-white"
-                  />
-                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#C5A059] text-white cursor-pointer">Post</button>
-                </form>
-
-                <div class="space-y-2 max-h-56 overflow-y-auto">
-                  ${
-                    !item.remarks || item.remarks.length === 0
-                      ? `<p class="text-xs text-slate-400 italic">No remarks yet.</p>`
-                      : item.remarks
-                          .map((r) => {
-                            const isEditingRem = state.editingRemarkId === r.id;
-                            return `
-                            <div class="p-3 rounded-xl bg-[#FBF9F5] border border-[#EFE9DC] text-xs">
-                              <div class="flex items-center justify-between gap-2 mb-1">
-                                <span class="font-bold text-slate-800">${escapeHtml(r.author)}</span>
-                                <div class="flex items-center gap-2">
-                                  <span class="text-[10px] text-slate-400">${escapeHtml(r.timestamp)}</span>
-                                  ${
-                                    state.confirmDeleteRemarkId === r.id
-                                      ? `<button type="button" data-action="confirm-delete-remark" data-id="${item.id}" data-remark-id="${r.id}" class="text-[10px] font-bold text-rose-600 cursor-pointer">Delete?</button>
-                                         <button type="button" data-action="cancel-delete-remark" class="text-[10px] text-slate-500 cursor-pointer">No</button>`
-                                      : `<button type="button" data-action="delete-remark" data-remark-id="${r.id}" class="text-[10px] text-slate-400 hover:text-rose-600 cursor-pointer">Delete</button>`
-                                  }
-                                </div>
-                              </div>
-                              ${
-                                isEditingRem
-                                  ? `<div class="space-y-1.5 mt-1">
-                                      <input type="text" id="inline-edit-remark-input" value="${escapeHtml(state.editingRemarkText)}" class="w-full px-2 py-1 rounded border border-[#C5A059] bg-white text-xs" />
-                                      <div class="flex gap-1.5">
-                                        <button type="button" data-action="save-edit-remark" data-id="${item.id}" data-remark-id="${r.id}" class="px-2 py-0.5 rounded bg-[#C5A059] text-white text-[10px] font-bold cursor-pointer">Save</button>
-                                        <button type="button" data-action="cancel-edit-remark" class="px-2 py-0.5 rounded bg-white border border-[#E5DEC9] text-[10px] cursor-pointer">Cancel</button>
-                                      </div>
-                                    </div>`
-                                  : `<p data-action="start-edit-remark" data-remark-id="${r.id}" data-remark-text="${escapeHtml(r.text)}" class="text-slate-600 cursor-pointer hover:text-slate-900">${escapeHtml(r.text)}</p>`
-                              }
-                            </div>
-                          `;
-                          })
-                          .join('')
-                  }
-                </div>
-              </div>
             </div>
           </div>
         `;
       }
 
-      // =========================================================
-      // DETAILS VIEW (ALL CASES + SEARCH & FILTER)
-      // =========================================================
-      function renderDetailsView(mobile) {
-        const q = state.searchQuery.trim().toLowerCase();
-        const filtered = getSortedCases(state.cases).filter((c) => {
-          if (state.districtFilter !== 'ALL' && c.district !== state.districtFilter) return false;
-          if (state.statusFilter !== 'ALL') {
-            if (state.statusFilter === 'Pending') {
-              if (!c.pending) return false;
-            } else if (c.status !== state.statusFilter) {
-              return false;
-            }
-          }
-          if (q) {
-            const hay = `${c.caseNo || ''} ${c.district || ''} ${c.status || ''} ${(c.types || []).join(' ')} ${c.caseTypeLabel || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
+      function renderCurrentView() {
+        const assignedCount = state.cases.filter((c) => c.status === 'Assigned').length;
+        const urgentCount = state.cases.filter((c) => c.urgent).length;
+        const reviewingCount = state.cases.filter((c) => c.status === 'Reviewing').length;
+        const pendingCount = state.cases.filter((c) => c.pending).length;
 
-        const selectedCase = state.cases.find((c) => c.id === state.selectedCaseId) || null;
-        const statusFilterOptions = ['ALL', 'Assigned', 'Progress', 'Pending', 'Submitted', 'Reviewing'];
+        const filtered = state.cases
+          .filter((c) => {
+            if (c.status === 'Submitted') return false;
+            if (state.kpiFilter === 'ASSIGNED' && c.status !== 'Assigned') return false;
+            if (state.kpiFilter === 'URGENT' && !c.urgent) return false;
+            if (state.kpiFilter === 'REVIEWING' && c.status !== 'Reviewing') return false;
+            if (state.kpiFilter === 'PENDING' && !c.pending) return false;
+            if (state.reportTypeFilter !== 'ALL' && c.caseTypeLabel !== state.reportTypeFilter) return false;
+            return true;
+          })
+          .sort((a, b) => {
+            const rank = (c) => {
+              if (c.urgent) return 0;
+              if (c.status === 'Reviewing') return 1;
+              return 2;
+            };
+            return rank(a) - rank(b);
+          });
 
-        return `
-          <div class="space-y-4 animate-fade-in">
-            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">All Cases</h2>
-                  <p class="text-xs text-slate-500 mt-0.5">${filtered.length} of ${state.cases.length} cases</p>
-                </div>
-                <input
-                  type="text"
-                  id="overview-search-input"
-                  value="${escapeHtml(state.searchQuery)}"
-                  placeholder="Search Case No., district, status..."
-                  class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 focus:outline-none focus:border-[#C5A059] focus:bg-white"
-                />
-              </div>
+        let selected = filtered.find((c) => c.id === state.selectedCaseId) || filtered[0] || null;
+        if (selected) state.selectedCaseId = selected.id;
 
-              <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#F3EDE2]">
-                <span class="text-[11px] font-bold text-slate-500 mr-1">District:</span>
-                ${['ALL', ...DISTRICTS]
-                  .map(
-                    (d) => `<button type="button" data-action="filter-district" data-district="${d}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
-                      state.districtFilter === d ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'
-                    }">${d === 'ALL' ? 'All' : escapeHtml(d)}</button>`
-                  )
-                  .join('')}
-              </div>
-
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-bold text-slate-500 mr-1">Status:</span>
-                ${statusFilterOptions
-                  .map(
-                    (st) => `<button type="button" data-action="filter-status" data-status="${st}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
-                      state.statusFilter === st ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'
-                    }">${st === 'ALL' ? 'All Statuses' : escapeHtml(st)}</button>`
-                  )
-                  .join('')}
-                ${
-                  state.districtFilter !== 'ALL' || state.statusFilter !== 'ALL' || state.searchQuery
-                    ? `<button type="button" data-action="reset-filters" class="ml-auto px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 cursor-pointer">Reset</button>`
-                    : ''
-                }
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 ${state.showDetailsPanel && selectedCase && !mobile ? 'lg:grid-cols-12' : ''} gap-5 items-start">
-              <div class="${state.showDetailsPanel && selectedCase && !mobile ? 'lg:col-span-7' : ''} bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden">
-                <div class="divide-y divide-[#F3EDE2]">
-                  ${
-                    filtered.length === 0
-                      ? `<div class="p-10 text-center text-xs text-slate-500">No cases match your search or filters.</div>`
-                      : filtered
-                          .map(
-                            (c) => `
-                        <div
-                          data-action="select-case"
-                          data-id="${c.id}"
-                          class="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FBF9F5] cursor-pointer ${
-                            state.selectedCaseId === c.id ? 'bg-[#F9F3E6]/60' : ''
-                          }"
-                        >
-                          <div class="min-w-0">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                              <span class="text-sm font-bold text-slate-800">${escapeHtml(c.caseNo)}</span>
-                              ${c.labResult ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">Lab result</span>` : ''}
-                            </div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(c.district)} · ${escapeHtml((c.types || []).join(', '))}${c.caseTypeLabel ? ` · ${escapeHtml(getCaseTypeDisplayLabel(c.caseTypeLabel))}` : ''}</div>
-                          </div>
-                          ${renderStatusBadge(c.status)}
-                        </div>
-                      `
-                          )
-                          .join('')
-                  }
-                </div>
-              </div>
-
-              ${
-                state.showDetailsPanel && selectedCase && !mobile
-                  ? `<div class="lg:col-span-5 bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden">${renderCaseDetailsFullPanel(selectedCase)}</div>`
-                  : ''
-              }
-            </div>
-
-            ${
-              mobile && state.mobileSheetOpen && selectedCase
-                ? `<div class="fixed inset-0 z-40 bg-slate-900/40 flex items-end" data-action="close-mobile-sheet-backdrop">
-                    <div class="w-full max-h-[88vh] overflow-y-auto bg-white rounded-t-3xl border-t border-[#E5DEC9]" onclick="event.stopPropagation()">
-                      ${renderCaseDetailsFullPanel(selectedCase)}
-                    </div>
-                  </div>`
-                : ''
-            }
-          </div>
-        `;
-      }
-
-      // =========================================================
-      // CALENDAR VIEW (DOTS + DAILY SUBMISSION LIST BELOW)
-      // =========================================================
-      function renderCalendarView(mobile) {
-        const ym = state.calendarMonth || '2026-12';
-        const [year, month] = ym.split('-').map(Number);
-        const firstDay = new Date(year, month - 1, 1).getDay();
-        const daysInMonth = new Date(year, month, 0).getDate();
-
-        const submittedByDate = {};
-        state.cases.forEach((c) => {
-          const d = getCaseSubmissionDate(c);
-          if (!d) return;
-          const key = d.slice(0, 10);
-          if (!submittedByDate[key]) submittedByDate[key] = [];
-          submittedByDate[key].push(c);
-        });
-
-        const cells = [];
-        for (let i = 0; i < firstDay; i++) cells.push(null);
-        for (let d = 1; d <= daysInMonth; d++) {
-          const key = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          cells.push({ day: d, key, items: submittedByDate[key] || [] });
-        }
-
-        const selectedKey = state.selectedCalendarDate || `${year}-${String(month).padStart(2, '0')}-01`;
-        const selectedItems = submittedByDate[selectedKey] || [];
-        const selectedCase = state.cases.find((c) => c.id === state.selectedCaseId) || null;
+        const typeRows = [
+          { id: '+ve', label: '+ve' },
+          { id: '-ve', label: '-ve' },
+          { id: '-ve (ceased)', label: '-ve (Ceased)' },
+          { id: 'Dry Case', label: 'Dry Case' }
+        ];
 
         return `
           <div class="space-y-5 animate-fade-in">
-            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs">
-              <div class="flex items-center justify-between mb-4">
-                <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">${escapeHtml(formatMonthLabel(ym))}</h2>
-                <div class="flex items-center gap-2">
-                  <button type="button" data-action="calendar-prev-month" class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold cursor-pointer">← Prev</button>
-                  <button type="button" data-action="calendar-next-month" class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold cursor-pointer">Next →</button>
-                </div>
-              </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              ${[
+                { id: 'ASSIGNED', label: 'Assigned', count: assignedCount },
+                { id: 'URGENT', label: 'Urgent', count: urgentCount },
+                { id: 'REVIEWING', label: 'Reviewing', count: reviewingCount },
+                { id: 'PENDING', label: 'Pending', count: pendingCount }
+              ]
+                .map(
+                  (k) => `
+                <button type="button" data-action="toggle-kpi" data-kpi="${k.id}" class="p-4 rounded-2xl border text-left cursor-pointer ${
+                  state.kpiFilter === k.id ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/30' : 'bg-white border-[#E5DEC9] hover:border-[#C5A059]'
+                }">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div>
+                  <div class="mt-1.5 text-2xl font-bold text-slate-800">${k.count}</div>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
 
-              <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500 mb-2">
-                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
-              </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              ${typeRows
+                .map((t) => {
+                  const cnt = state.cases.filter((c) => c.caseTypeLabel === t.id).length;
+                  const active = state.reportTypeFilter === t.id;
+                  return `
+                    <button type="button" data-action="toggle-report-type" data-rtype="${t.id}" class="p-3 rounded-2xl border text-left cursor-pointer flex items-center justify-between ${
+                      active ? 'bg-[#F9F3E6] border-[#C5A059]' : 'bg-white border-[#E5DEC9] hover:border-[#C5A059]'
+                    }">
+                      <span class="text-xs font-bold text-slate-700">${t.label}</span>
+                      <span class="text-sm font-bold text-[#8B6B2E]">${cnt}</span>
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
 
-              <div class="grid grid-cols-7 gap-1.5">
-                ${cells
-                  .map((cell) => {
-                    if (!cell) return `<div class="h-14 rounded-xl bg-[#FBF9F5]/40"></div>`;
-                    const isSelected = cell.key === selectedKey;
-                    const count = cell.items.length;
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-6 space-y-2.5">
+                ${filtered
+                  .map((c) => {
+                    const isStarLit = Boolean(c.urgent || (c.status === 'Reviewing' && !c.starDimmed));
+                    const caseTypeText = (c.types || []).join(', ') || '—';
+                    const reportTypeText =
+                      c.caseTypeLabel === '-ve (ceased)' ? '-ve (Ceased)' : c.caseTypeLabel || '—';
                     return `
-                      <button
-                        type="button"
-                        data-action="select-calendar-date"
-                        data-date="${cell.key}"
-                        class="h-14 rounded-xl border p-1.5 flex flex-col items-center justify-between transition cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/40'
-                            : 'bg-white border-[#E5DEC9] hover:border-[#C5A059]'
-                        }"
-                      >
-                        <span class="text-xs font-bold text-slate-800">${cell.day}</span>
-                        ${
-                          count > 0
-                            ? `<span class="inline-flex items-center gap-1">
-                                <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-                                ${count > 1 ? `<span class="text-[10px] font-bold text-sky-700">${count}</span>` : ''}
-                              </span>`
-                            : `<span class="h-2"></span>`
-                        }
-                      </button>
-                    `;
+                  <div data-action="select-case" data-id="${c.id}" class="p-4 rounded-2xl bg-white border cursor-pointer transition ${
+                    selected && selected.id === c.id ? 'border-[#C5A059] bg-[#F9F3E6]/50' : 'border-[#E5DEC9] hover:border-[#C5A059]'
+                  }">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(c.caseNo)}</span>
+                        ${c.urgent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Urgent</span>` : ''}
+                        ${c.pending ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">Pending</span>` : ''}
+                        ${c.labResult ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">Lab result</span>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        ${renderStatusBadge(c.status)}
+                        <button
+                          type="button"
+                          data-action="toggle-star"
+                          data-id="${c.id}"
+                          title="${isStarLit ? 'Dim star' : 'Mark Urgent & light star'}"
+                          aria-label="${isStarLit ? 'Dim star' : 'Mark Urgent & light star'}"
+                          class="p-1 rounded-lg hover:bg-[#F9F3E6] transition cursor-pointer"
+                        >
+                          <svg class="w-4 h-4 ${isStarLit ? 'text-amber-500 fill-amber-400' : 'text-slate-300 fill-none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-1">
+                      ${escapeHtml(caseTypeText)} · ${escapeHtml(reportTypeText)} · ${formatDisplayDate(c.assignmentDate)}
+                    </div>
+                  </div>
+                `;
                   })
                   .join('')}
               </div>
-            </div>
 
-            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs">
-              <div class="flex items-center justify-between mb-3">
-                <h3 class="text-sm font-bold text-slate-800">Submissions on ${escapeHtml(formatDisplayDate(selectedKey))}</h3>
-                <span class="text-xs font-semibold text-slate-500">${selectedItems.length} case${selectedItems.length === 1 ? '' : 's'}</span>
+              <div class="lg:col-span-6 bg-white border border-[#E5DEC9] rounded-2xl overflow-hidden shadow-xs">
+                ${selected ? renderCaseDetailsFullPanel(selected) : `<div class="p-10 text-center text-xs text-slate-400">Select a case to view details.</div>`}
               </div>
-              ${
-                selectedItems.length === 0
-                  ? `<div class="py-6 text-center text-xs text-slate-500">No submissions on this day.</div>`
-                  : `<div class="space-y-2">
-                      ${selectedItems
-                        .map(
-                          (c) => `
-                        <div
-                          data-action="select-case"
-                          data-id="${c.id}"
-                          class="p-3.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] hover:border-[#C5A059] flex items-center justify-between cursor-pointer"
-                        >
-                          <div>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                              <span class="text-sm font-bold text-slate-800">${escapeHtml(c.caseNo)}</span>
-                              ${c.labResult ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">Lab result</span>` : ''}
-                            </div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(c.district)} · ${(c.types || []).join(', ')}</div>
-                          </div>
-                          ${renderStatusBadge(c.status)}
-                        </div>
-                      `
-                        )
-                        .join('')}
-                    </div>`
-              }
             </div>
-
-            ${
-              mobile && state.mobileSheetOpen && selectedCase
-                ? `<div class="fixed inset-0 z-40 bg-slate-900/40 flex items-end" data-action="close-mobile-sheet-backdrop">
-                    <div class="w-full max-h-[88vh] overflow-y-auto bg-white rounded-t-3xl border-t border-[#E5DEC9]" onclick="event.stopPropagation()">
-                      ${renderCaseDetailsFullPanel(selectedCase)}
-                    </div>
-                  </div>`
-                : ''
-            }
           </div>
         `;
       }
 
-      // =========================================================
-      // ASSIGN / EDIT VIEW (WITH BATCH CREATE, REPORT TYPE, CASE TYPE, LAB RESULT)
-      // =========================================================
       function renderAssignView() {
         const isEditing = Boolean(state.editingCaseId);
         const batchDetected = parseBatchText(state.batchInput);
-
         return `
           <div class="max-w-2xl mx-auto space-y-5 animate-fade-in">
             ${
               !isEditing
                 ? `
               <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs space-y-3">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-800">Batch Create Cases</h3>
-                  <p class="text-[11px] text-slate-500">Paste message text to auto-detect date, case numbers, and districts (RSSP- → SSP).</p>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-800">Batch Create Cases</h3>
+                    <p class="text-[11px] text-slate-500">Paste message text to auto-detect case numbers (RSSP- maps to SSP) and date.</p>
+                  </div>
                 </div>
-                <textarea id="batch-input" rows="3" placeholder="Paste batch text here..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs focus:outline-none focus:border-[#C5A059] focus:bg-white">${escapeHtml(state.batchInput)}</textarea>
+                <textarea id="batch-input" rows="3" placeholder="Paste WhatsApp message here..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs focus:outline-none focus:border-[#C5A059]">${escapeHtml(state.batchInput)}</textarea>
                 ${
                   batchDetected.length > 0
-                    ? `<div class="space-y-2">
-                        <div class="text-[11px] font-bold text-[#8B6B2E]">Detected ${batchDetected.length} case(s) · Date: ${escapeHtml(formatDisplayDate(batchDetected[0].assignmentDate))}</div>
-                        <button type="button" data-action="batch-create-cases" class="px-4 py-2 rounded-xl bg-[#C5A059] text-white text-xs font-bold cursor-pointer">Create ${batchDetected.length} Cases</button>
+                    ? `<div class="flex flex-wrap gap-1.5">
+                        ${batchDetected
+                          .map(
+                            (d) => `<span class="px-2 py-1 rounded-lg bg-[#F9F3E6] border border-[#E5DEC9] text-[10px] font-bold text-[#8B6B2E] inline-flex items-center gap-1">${escapeHtml(d.caseNo)} · ${d.district} · ${formatDisplayDate(d.assignmentDate)}${d.urgent ? ' <span class="px-1 rounded bg-rose-100 text-rose-700">Urgent</span>' : ''}${d.pending ? ' <span class="px-1 rounded bg-orange-100 text-orange-800">Pending</span>' : ''}</span>`
+                          )
+                          .join('')}
                       </div>`
                     : ''
                 }
+                <div class="flex items-center gap-2 justify-end">
+                  <button type="button" data-action="batch-paste" class="px-3.5 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold text-slate-700 cursor-pointer">Paste</button>
+                  <button type="button" data-action="batch-create" ${batchDetected.length === 0 ? 'disabled' : ''} class="px-4 py-1.5 rounded-xl bg-[#C5A059] text-white text-xs font-bold cursor-pointer disabled:opacity-40">Create Cases (${batchDetected.length})</button>
+                </div>
               </div>
             `
                 : ''
@@ -1672,21 +948,20 @@
 
             <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
               <div class="flex items-center justify-between pb-4 border-b border-[#EFE9DC]">
-                <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">${isEditing ? 'Edit Report' : 'New Report Assignment'}</h2>
-                ${isEditing ? `<button type="button" data-action="cancel-edit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FBF9F5] border border-[#E5DEC9] cursor-pointer">Cancel</button>` : ''}
+                <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">${isEditing ? 'Edit Case' : 'New Assignment'}</h2>
+                ${isEditing ? `<button type="button" data-action="cancel-edit" class="px-3 py-1 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-semibold cursor-pointer">Cancel</button>` : ''}
               </div>
 
-              <form id="assign-report-form" class="mt-5 space-y-5">
-                ${state.form.error ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">${escapeHtml(state.form.error)}</div>` : ''}
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <form id="assign-report-form" class="mt-5 space-y-4">
+                ${state.form.error ? `<div class="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">${escapeHtml(state.form.error)}</div>` : ''}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Case No. *</label>
-                    <input type="text" id="form-case-no" value="${escapeHtml(state.form.caseNo)}" placeholder="e.g. RYT-2026-086" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm focus:outline-none focus:border-[#C5A059] focus:bg-white" />
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Case No.</label>
+                    <input type="text" id="form-case-no" value="${escapeHtml(state.form.caseNo)}" class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm focus:outline-none focus:border-[#C5A059]" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Assignment Date</label>
-                    <input type="date" id="form-assignment-date" value="${escapeHtml(state.form.assignmentDate)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm focus:outline-none focus:border-[#C5A059] focus:bg-white" />
+                    <input type="date" id="form-assign-date" value="${escapeHtml(state.form.assignmentDate)}" class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm focus:outline-none focus:border-[#C5A059]" />
                   </div>
                 </div>
 
@@ -1698,57 +973,41 @@
                 </div>
 
                 <div>
-                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Person-in-charge</label>
-                  <div class="grid grid-cols-3 gap-2">
-                    ${PEOPLE_IN_CHARGE.map((p) => `<button type="button" data-action="select-form-person" data-person="${p}" class="py-2 rounded-xl text-xs font-bold border cursor-pointer ${state.form.personInCharge === p ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'}">${p}</button>`).join('')}
-                  </div>
-                </div>
-
-                <div>
                   <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Type of Report</label>
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    ${CURRENT_CASE_TYPE_OPTIONS.map(
-                      (opt) => `<button type="button" data-action="select-form-case-type-label" data-label="${escapeHtml(opt.id)}" class="py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                        state.form.caseTypeLabel === opt.id ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'
-                      }">${escapeHtml(opt.label)}</button>`
-                    ).join('')}
+                    ${REPORT_TYPE_OPTIONS.map((opt) => {
+                      const val = opt === '-ve (Ceased)' ? '-ve (ceased)' : opt;
+                      const active = state.form.caseTypeLabel === val;
+                      return `<button type="button" data-action="select-form-report-type" data-val="${val}" class="py-2 rounded-xl text-xs font-bold border cursor-pointer ${active ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'}">${opt}</button>`;
+                    }).join('')}
                   </div>
                 </div>
 
                 <div>
                   <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Type of Case (PT / MT)</label>
-                  <div class="grid grid-cols-2 gap-2.5">
-                    ${REPORT_TYPES.map((type) => {
-                      const checked = state.form.types.includes(type);
-                      return `<button type="button" data-action="toggle-form-type" data-type="${type}" class="py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer ${checked ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'}">${checked ? '✓ ' : ''}${type}</button>`;
+                  <div class="grid grid-cols-2 gap-2">
+                    ${CASE_TYPES.map((t) => {
+                      const checked = state.form.types.includes(t);
+                      return `<button type="button" data-action="toggle-form-type" data-type="${t}" class="py-2 rounded-xl text-xs font-bold border cursor-pointer ${checked ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'}">${checked ? '✓ ' : ''}${t}</button>`;
                     }).join('')}
                   </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
-                  <label class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2 cursor-pointer text-xs font-bold">
-                    <input type="checkbox" id="form-urgent-checkbox" ${state.form.urgent ? 'checked' : ''} class="w-4 h-4 accent-rose-600" /> Urgent
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" id="form-urgent-cb" ${state.form.urgent ? 'checked' : ''} class="accent-rose-600" /> Urgent
                   </label>
-                  <label class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2 cursor-pointer text-xs font-bold">
-                    <input type="checkbox" id="form-pending-checkbox" ${state.form.pending ? 'checked' : ''} class="w-4 h-4 accent-orange-600" /> Pending
+                  <label class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" id="form-pending-cb" ${state.form.pending ? 'checked' : ''} class="accent-orange-600" /> Pending
                   </label>
-                  <label class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2 cursor-pointer text-xs font-bold">
-                    <input type="checkbox" id="form-lab-result-checkbox" ${state.form.labResult ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" /> Lab result?
+                  <label class="p-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" id="form-lab-cb" ${state.form.labResult ? 'checked' : ''} class="accent-violet-600" /> Lab result?
                   </label>
                 </div>
 
-                ${
-                  isEditing
-                    ? `<div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Submission Date</label>
-                        <input type="date" id="form-submission-date" value="${escapeHtml(state.form.submissionDate || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm" />
-                      </div>`
-                    : ''
-                }
-
                 <div>
-                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Remark (Optional)</label>
-                  <textarea id="form-remark" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-sm focus:outline-none focus:border-[#C5A059] focus:bg-white">${escapeHtml(state.form.remark)}</textarea>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Initial Remark (Optional)</label>
+                  <input type="text" id="form-remark" value="${escapeHtml(state.form.remark)}" placeholder="Defaults to: Received assignment from WhatsApp ()" class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs" />
                 </div>
 
                 <div class="flex justify-end">
@@ -1760,187 +1019,246 @@
         `;
       }
 
-      // =========================================================
-      // SUMMARY VIEW (MERGED SUMMARY & FINANCE)
-      // =========================================================
-      function renderSummaryView() {
-        const months = getAllMonths();
-        let scopedCases =
-          state.summaryMonth === 'ALL'
-            ? getSortedCases(state.cases)
-            : getSortedCases(
-                state.cases.filter(
-                  (c) =>
-                    c.assignedMonth === state.summaryMonth ||
-                    (c.assignmentDate && c.assignmentDate.startsWith(state.summaryMonth)) ||
-                    (c.submissionDate && c.submissionDate.startsWith(state.summaryMonth))
-                )
-              );
+      function renderCalendarView() {
+        const y = state.calendarYear;
+        const m = state.calendarMonth;
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const firstDay = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const pad = (n) => String(n).padStart(2, '0');
 
-        if (state.joeyFinanceBucket !== 'ALL') {
-          scopedCases = scopedCases.filter((c) => getJoeyFinanceBucket(c) === state.joeyFinanceBucket);
-        }
-
-        const totalReports = scopedCases.length;
-        const assignedCount = scopedCases.filter((c) => c.status !== 'Submitted' && c.status !== 'Finished').length;
-        const submittedCount = scopedCases.filter((c) => c.status === 'Submitted' || c.status === 'Finished').length;
-
-        const totalFee = scopedCases.reduce((sum, c) => sum + calculateCaseFee(c).total, 0);
-        const settledFee = scopedCases
-          .filter((c) => c.status === 'Submitted' || c.status === 'Finished')
-          .reduce((sum, c) => sum + calculateCaseFee(c).total, 0);
-        const upcomingFee = scopedCases
-          .filter((c) => c.status !== 'Submitted' && c.status !== 'Finished')
-          .reduce((sum, c) => sum + calculateCaseFee(c).total, 0);
-
-        const bucketOptions = [
-          { id: 'ALL', label: 'All Cases' },
-          { id: 'THIS_MONTH', label: 'This Month (Settled)' },
-          { id: 'CHARGED', label: 'Previous Charged' },
-          { id: 'UPCOMING', label: 'Upcoming (Active)' }
-        ];
-
-        const districtBreakdown = DISTRICTS.map((dist) => {
-          const list = scopedCases.filter((c) => c.district === dist);
-          return {
-            district: dist,
-            total: list.length,
-            submitted: list.filter((c) => c.status === 'Submitted' || c.status === 'Finished').length,
-            assigned: list.filter((c) => c.status !== 'Submitted' && c.status !== 'Finished').length
-          };
+        const byDate = {};
+        state.cases.forEach((c) => {
+          const sd = getCaseSubmissionDate(c);
+          if (sd) {
+            if (!byDate[sd]) byDate[sd] = [];
+            byDate[sd].push(c);
+          }
         });
 
-        const typeBreakdown = REPORT_TYPES.map((type) => ({
-          type,
-          count: scopedCases.filter((c) => (c.types || []).includes(type)).length
-        }));
+        const selectedList = byDate[state.calendarSelectedDate] || [];
 
         return `
-          <div class="space-y-6 animate-fade-in">
-            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">Summary &amp; Finance</h2>
-                  <p class="text-xs text-slate-500 mt-1">Monthly reports, day count, and piece-rate fee schedule (PT $${FEE_RATES.PT} · MT $${FEE_RATES.MT}).</p>
-                </div>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <select id="summary-month-select" class="px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold text-slate-800">
-                    <option value="ALL" ${state.summaryMonth === 'ALL' ? 'selected' : ''}>All Months</option>
-                    ${months.map((m) => `<option value="${m}" ${state.summaryMonth === m ? 'selected' : ''}>${escapeHtml(formatMonthLabel(m))}</option>`).join('')}
-                  </select>
-                  <button type="button" data-action="export-summary-excel" class="px-4 py-2 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-bold cursor-pointer">Export to Excel</button>
+          <div class="space-y-5 animate-fade-in">
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">${monthNames[m]} ${y}</h2>
+                <div class="flex gap-2">
+                  <button type="button" data-action="cal-prev" class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold cursor-pointer">&larr; Prev</button>
+                  <button type="button" data-action="cal-next" class="px-3 py-1.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold cursor-pointer">Next &rarr;</button>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap pt-3 border-t border-[#F3EDE2]">
-                ${bucketOptions
-                  .map(
-                    (b) => `<button type="button" data-action="filter-joey-finance" data-bucket="${b.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
-                      state.joeyFinanceBucket === b.id ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]' : 'bg-[#FBF9F5] text-slate-600 border-[#E5DEC9]'
-                    }">${escapeHtml(b.label)}</button>`
-                  )
-                  .join('')}
+              <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 mb-2">
+                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">
+                ${Array(firstDay).fill('<div></div>').join('')}
+                ${Array.from({ length: daysInMonth }, (_, i) => {
+                  const day = i + 1;
+                  const dateKey = `${y}-${pad(m + 1)}-${pad(day)}`;
+                  const count = (byDate[dateKey] || []).length;
+                  const isSel = state.calendarSelectedDate === dateKey;
+                  return `
+                    <button type="button" data-action="cal-select-date" data-date="${dateKey}" class="h-14 rounded-xl border flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
+                      isSel ? 'bg-[#F9F3E6] border-[#C5A059] ring-2 ring-[#C5A059]/30' : 'bg-[#FBF9F5] border-[#EFE9DC] hover:border-[#C5A059]'
+                    }">
+                      <span class="text-xs font-bold text-slate-800">${day}</span>
+                      ${count > 0 ? `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>${count > 1 ? `<span class="text-[10px] font-bold text-sky-700">${count}</span>` : ''}</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
               </div>
             </div>
 
-            <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
-              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
-                <span class="text-[10px] font-bold uppercase text-slate-500">Total Reports</span>
-                <div class="mt-1.5 text-xl font-bold text-slate-800">${totalReports}</div>
-              </div>
-              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
-                <span class="text-[10px] font-bold uppercase text-amber-700">Assigned</span>
-                <div class="mt-1.5 text-xl font-bold text-slate-800">${assignedCount}</div>
-              </div>
-              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
-                <span class="text-[10px] font-bold uppercase text-sky-700">Submitted</span>
-                <div class="mt-1.5 text-xl font-bold text-slate-800">${submittedCount}</div>
-              </div>
-              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
-                <span class="text-[10px] font-bold uppercase text-slate-500">Total Fee</span>
-                <div class="mt-1.5 text-xl font-bold text-slate-800">$${totalFee.toLocaleString()}</div>
-              </div>
-              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
-                <span class="text-[10px] font-bold uppercase text-emerald-700">Settled Fee</span>
-                <div class="mt-1.5 text-xl font-bold text-emerald-700">$${settledFee.toLocaleString()}</div>
-              </div>
-              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
-                <span class="text-[10px] font-bold uppercase text-amber-700">Upcoming Fee</span>
-                <div class="mt-1.5 text-xl font-bold text-amber-700">$${upcomingFee.toLocaleString()}</div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Breakdown by District</h3>
-                <div class="space-y-2.5">
-                  ${districtBreakdown
-                    .map(
-                      (d) => `<div class="p-3 rounded-xl bg-[#FBF9F5] border border-[#EFE9DC] flex items-center justify-between">
-                        <div>
-                          <span class="text-sm font-bold text-slate-800">${escapeHtml(d.district)}</span>
-                          <div class="text-[11px] text-slate-500">Assigned: ${d.assigned} · Submitted: ${d.submitted}</div>
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs">
+              <h3 class="text-sm font-bold text-slate-800 mb-3">Submissions on ${formatDisplayDate(state.calendarSelectedDate)}</h3>
+              ${
+                selectedList.length === 0
+                  ? `<p class="text-xs text-slate-400">No submissions on this day.</p>`
+                  : `<div class="space-y-2">
+                      ${selectedList
+                      .map((c) => {
+                        const caseTypeText = (c.types || []).join(', ') || '—';
+                        const reportTypeText =
+                          c.caseTypeLabel === '-ve (ceased)' ? '-ve (Ceased)' : c.caseTypeLabel || '—';
+                        const daysCount = calcDaysBetween(c.assignmentDate, getCaseSubmissionDate(c));
+                        return `
+                        <div data-action="open-case-from-list" data-id="${c.id}" class="p-3.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] hover:border-[#C5A059] flex items-center justify-between cursor-pointer">
+                          <div>
+                            <div class="text-xs font-bold text-slate-800">${escapeHtml(c.caseNo)}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                              <span>${escapeHtml(caseTypeText)} · ${escapeHtml(reportTypeText)}</span>
+                              ${c.labResult ? `<span class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">Lab result</span>` : ''}
+                            </div>
+                          </div>
+                          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F9F3E6] text-[#8B6B2E] border border-[#E5DEC9]">${daysCount !== null ? `${daysCount}d` : '—'}</span>
                         </div>
-                        <span class="text-lg font-bold text-[#8B6B2E]">${d.total}</span>
-                      </div>`
-                    )
-                    .join('')}
+                      `;
+                      })
+                      .join('')}
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDetailsListView() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.cases.filter((c) => {
+          if (state.districtFilter !== 'ALL' && c.district !== state.districtFilter) return false;
+          if (state.statusFilter !== 'ALL' && c.status !== state.statusFilter) return false;
+          if (q) {
+            const hay = `${c.caseNo} ${c.district} ${(c.types || []).join(' ')} ${c.caseTypeLabel || ''} ${c.status}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const selected = state.cases.find((c) => c.id === state.selectedCaseId) || null;
+
+        return `
+          <div class="space-y-5 animate-fade-in">
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-4 shadow-xs flex flex-wrap items-center gap-3">
+              <input type="text" id="details-search-input" value="${escapeHtml(state.searchQuery)}" placeholder="Search Case No., District, Type..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs focus:outline-none focus:border-[#C5A059]" />
+              <select id="details-district-filter" class="px-3 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold">
+                <option value="ALL" ${state.districtFilter === 'ALL' ? 'selected' : ''}>All Districts</option>
+                ${DISTRICTS.map((d) => `<option value="${d}" ${state.districtFilter === d ? 'selected' : ''}>${d}</option>`).join('')}
+              </select>
+              <select id="details-status-filter" class="px-3 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold">
+                <option value="ALL" ${state.statusFilter === 'ALL' ? 'selected' : ''}>All Statuses</option>
+                ${['Assigned', 'Progress', 'Submitted', 'Reviewing'].map((s) => `<option value="${s}" ${state.statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 ${selected ? 'lg:grid-cols-12' : ''} gap-5 items-start">
+              <div class="${selected ? 'lg:col-span-6' : ''} bg-white border border-[#E5DEC9] rounded-2xl overflow-hidden shadow-xs">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="border-b border-[#EFE9DC] bg-[#FBF9F5] text-[11px] font-bold uppercase text-slate-500">
+                        <th class="py-3.5 px-4">Case No.</th>
+                        <th class="py-3.5 px-3">District</th>
+                        <th class="py-3.5 px-3">Case Type</th>
+                        <th class="py-3.5 px-3">Assignment Date</th>
+                        <th class="py-3.5 px-3">Status</th>
+                        <th class="py-3.5 px-3">Report Type</th>
+                        <th class="py-3.5 px-4 text-right">Submission Date</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F3EDE2]">
+                      ${
+                        filtered.length === 0
+                          ? `<tr><td colspan="7" class="py-10 text-center text-slate-400">No matching cases.</td></tr>`
+                          : filtered
+                              .map((c) => {
+                                const reportTypeDisplay =
+                                  c.caseTypeLabel === '-ve (ceased)' ? '-ve (Ceased)' : c.caseTypeLabel || '—';
+                                const isSel = selected && selected.id === c.id;
+                                return `
+                              <tr data-action="select-details-case" data-id="${c.id}" class="cursor-pointer transition ${
+                                isSel ? 'bg-[#F9F3E6]/70' : 'hover:bg-[#FBF9F5]'
+                              }">
+                                <td class="py-3 px-4 font-bold text-slate-800 ${isSel ? 'border-l-4 border-l-[#C5A059]' : ''}">${escapeHtml(c.caseNo)}</td>
+                                <td class="py-3 px-3">${escapeHtml(c.district)}</td>
+                                <td class="py-3 px-3">${escapeHtml((c.types || []).join(', '))}</td>
+                                <td class="py-3 px-3 text-slate-600">${formatDisplayDate(c.assignmentDate)}</td>
+                                <td class="py-3 px-3">${renderStatusBadge(c.status)}</td>
+                                <td class="py-3 px-3 font-semibold text-slate-700">${escapeHtml(reportTypeDisplay)}</td>
+                                <td class="py-3 px-4 text-right">${formatDisplayDate(getCaseSubmissionDate(c))}</td>
+                              </tr>
+                            `;
+                              })
+                              .join('')
+                      }
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
-              <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Breakdown by Case Type</h3>
-                <div class="grid grid-cols-2 gap-3">
-                  ${typeBreakdown
-                    .map(
-                      (t) => `<div class="p-4 rounded-xl bg-[#FBF9F5] border border-[#EFE9DC]">
-                        <div class="text-xs font-bold text-[#8B6B2E]">${escapeHtml(t.type)}</div>
-                        <div class="mt-1 text-2xl font-bold text-slate-800">${t.count}</div>
-                      </div>`
-                    )
-                    .join('')}
-                </div>
+              ${
+                selected
+                  ? `<div class="lg:col-span-6 bg-white border border-[#E5DEC9] rounded-2xl overflow-hidden shadow-xs">
+                      ${renderCaseDetailsFullPanel(selected)}
+                    </div>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSummaryView() {
+        const months = getAllMonths();
+        const scoped = getSummaryScopedCases();
+        const totalFee = scoped.reduce((sum, c) => sum + calculateCaseFee(c), 0);
+        const submittedFee = scoped.filter((c) => c.status === 'Submitted').reduce((sum, c) => sum + calculateCaseFee(c), 0);
+        const upcomingFee = scoped.filter((c) => c.status !== 'Submitted').reduce((sum, c) => sum + calculateCaseFee(c), 0);
+
+        return `
+          <div class="space-y-5 animate-fade-in">
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">Summary</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="summary-month-select" class="px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-bold">
+                  <option value="ALL" ${state.summaryMonth === 'ALL' ? 'selected' : ''}>All Months</option>
+                  ${months.map((m) => `<option value="${m}" ${state.summaryMonth === m ? 'selected' : ''}>${formatMonthLabel(m)}</option>`).join('')}
+                </select>
+                <button type="button" data-action="export-excel" class="px-4 py-2 rounded-xl bg-[#C5A059] text-white text-xs font-bold cursor-pointer">Export Excel</button>
               </div>
             </div>
 
-            <div class="bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
+                <span class="text-[11px] font-bold uppercase text-slate-500">Total Charge</span>
+                <div class="mt-1.5 text-2xl font-bold text-slate-800">$${totalFee.toLocaleString()}</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
+                <span class="text-[11px] font-bold uppercase text-emerald-700">Submitted Charge</span>
+                <div class="mt-1.5 text-2xl font-bold text-emerald-700">$${submittedFee.toLocaleString()}</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-white border border-[#E5DEC9]">
+                <span class="text-[11px] font-bold uppercase text-amber-700">Upcoming Charge</span>
+                <div class="mt-1.5 text-2xl font-bold text-amber-700">$${upcomingFee.toLocaleString()}</div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl overflow-hidden shadow-xs">
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="border-b border-[#EFE9DC] bg-[#FBF9F5] text-[11px] font-bold uppercase text-slate-500">
-                      <th class="py-3 px-4">Case No.</th>
-                      <th class="py-3 px-3">District</th>
-                      <th class="py-3 px-3">Type</th>
-                      <th class="py-3 px-3">Assignment Date</th>
-                      <th class="py-3 px-3">Submission Date</th>
-                      <th class="py-3 px-3 text-center">Days</th>
-                      <th class="py-3 px-3 text-right">Fee</th>
-                      <th class="py-3 px-4 text-right">Status</th>
+                      <th class="py-3.5 px-4">Case No.</th>
+                      <th class="py-3.5 px-3">District</th>
+                      <th class="py-3.5 px-3">Case Type</th>
+                      <th class="py-3.5 px-3">Assignment</th>
+                      <th class="py-3.5 px-3">Submission</th>
+                      <th class="py-3.5 px-3">Days</th>
+                      <th class="py-3.5 px-3">Status</th>
+                      <th class="py-3.5 px-4 text-right">Charge</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-[#F3EDE2]">
-                    ${
-                      scopedCases.length === 0
-                        ? `<tr><td colspan="8" class="py-10 text-center text-slate-500">No reports found.</td></tr>`
-                        : scopedCases
-                            .map((c) => {
-                              const subDate = getCaseSubmissionDate(c);
-                              const dayCount = getDaysBetweenDates(c.assignmentDate, subDate);
-                              const feeInfo = calculateCaseFee(c);
-                              return `
-                            <tr class="hover:bg-[#FBF9F5]">
-                              <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.caseNo)}</td>
-                              <td class="py-3 px-3 font-semibold text-slate-700">${escapeHtml(c.district)}</td>
-                              <td class="py-3 px-3">${escapeHtml((c.types || []).join(', '))}</td>
-                              <td class="py-3 px-3 text-slate-600">${escapeHtml(c.assignmentDate ? formatDisplayDate(c.assignmentDate) : '—')}</td>
-                              <td class="py-3 px-3 text-slate-600">${escapeHtml(subDate ? formatDisplayDate(subDate) : '—')}</td>
-                              <td class="py-3 px-3 text-center font-bold text-[#8B6B2E]">${dayCount !== null ? `${dayCount}d` : '—'}</td>
-                              <td class="py-3 px-3 text-right font-bold text-slate-900">$${feeInfo.total}</td>
-                              <td class="py-3 px-4 text-right">${renderStatusBadge(c.status)}</td>
-                            </tr>
-                          `;
-                            })
-                            .join('')
-                    }
+                    ${scoped
+                      .map((c) => {
+                        const sub = getCaseSubmissionDate(c);
+                        const days = calcDaysBetween(c.assignmentDate, sub);
+                        return `
+                        <tr data-action="open-case-from-list" data-id="${c.id}" class="hover:bg-[#FBF9F5] cursor-pointer">
+                          <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.caseNo)}</td>
+                          <td class="py-3 px-3">${escapeHtml(c.district)}</td>
+                          <td class="py-3 px-3">${escapeHtml((c.types || []).join(', '))}</td>
+                          <td class="py-3 px-3 text-slate-600">${formatDisplayDate(c.assignmentDate)}</td>
+                          <td class="py-3 px-3 text-slate-600">${formatDisplayDate(sub)}</td>
+                          <td class="py-3 px-3 font-bold text-[#8B6B2E]">${days !== null ? `${days}d` : '—'}</td>
+                          <td class="py-3 px-3">${renderStatusBadge(c.status)}</td>
+                          <td class="py-3 px-4 text-right font-bold">$${calculateCaseFee(c)}</td>
+                        </tr>
+                      `;
+                      })
+                      .join('')}
                   </tbody>
                 </table>
               </div>
@@ -1949,182 +1267,161 @@
         `;
       }
 
-      // =========================================================
-      // MOBILE BOTTOM NAVIGATION
-      // =========================================================
-      function getMobileNavIcon(tabId) {
-        if (tabId === 'current') {
-          return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>`;
-        }
-        if (tabId === 'summary') {
-          return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`;
-        }
-        if (tabId === 'calendar') {
-          return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
-        }
-        if (tabId === 'overview') {
-          return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>`;
-        }
-        return '';
-      }
-
-      function renderMobileBottomNav() {
-        if (!state.user) return '';
-        const currentCount = getCurrentUnfinishedCount();
-        const joeyTabs = [
-          { id: 'current', label: 'Current', badge: currentCount },
-          { id: 'summary', label: 'Summary' },
-          { id: 'assign', label: 'Assignment', isPrimaryPlus: true },
-          { id: 'calendar', label: 'Calendar' },
-          { id: 'overview', label: 'Details' }
-        ];
-
-        return `
-          <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#E5DEC9] px-2 py-1.5 flex items-end justify-around shadow-lg">
-            ${joeyTabs
-              .map((t) => {
-                const active = state.activeTab === t.id;
-                if (t.isPrimaryPlus) {
-                  return `<button type="button" data-action="switch-tab" data-tab="assign" class="flex flex-col items-center -mt-5 px-2 cursor-pointer">
-                    <span class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md border ${active ? 'bg-[#9A7732] text-white border-[#8B6B2E]' : 'bg-[#C5A059] text-white border-[#B38E47]'}">
-                      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                    </span>
-                    <span class="text-[10px] font-bold mt-1 ${active ? 'text-[#8B6B2E]' : 'text-slate-700'}">Assign</span>
-                  </button>`;
-                }
-                return `<button type="button" data-action="switch-tab" data-tab="${t.id}" class="relative flex flex-col items-center py-1 px-2 cursor-pointer ${active ? 'text-[#8B6B2E] font-bold' : 'text-slate-500 font-medium'}">
-                  ${getMobileNavIcon(t.id)}
-                  ${t.badge && t.badge > 0 ? `<span class="absolute top-0.5 right-1 px-1 rounded-full text-[9px] font-bold bg-amber-600 text-white">${t.badge}</span>` : ''}
-                  <span class="text-[10px] mt-1">${escapeHtml(t.label)}</span>
-                </button>`;
-              })
-              .join('')}
-          </nav>
-        `;
-      }
-
-      // =========================================================
-      // MAIN RENDER & EVENT BINDINGS
-      // =========================================================
       function render() {
         const app = document.getElementById('app');
-        const mobile = isMobileLayout();
-
         if (!state.user) {
           app.innerHTML = renderLoginScreen();
           bindEvents();
           return;
         }
 
-        let mainContent = '';
-        if (state.activeTab === 'assign') mainContent = renderAssignView();
-        else if (state.activeTab === 'summary') mainContent = renderSummaryView();
-        else if (state.activeTab === 'calendar') mainContent = renderCalendarView(mobile);
-        else if (state.activeTab === 'overview') mainContent = renderDetailsView(mobile);
-        else { state.activeTab = 'current'; mainContent = renderCurrentView(mobile); }
+        let content = '';
+        if (state.activeTab === 'assign') content = renderAssignView();
+        else if (state.activeTab === 'calendar') content = renderCalendarView();
+        else if (state.activeTab === 'details') content = renderDetailsListView();
+        else if (state.activeTab === 'summary') content = renderSummaryView();
+        else content = renderCurrentView();
 
         app.innerHTML = `
-          <div class="min-h-screen flex flex-col bg-[#FBF9F5] ${mobile ? 'pb-20' : ''}">
-            ${renderPreviewSwitcher()}
-            ${renderNavbar(mobile)}
-            <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 md:px-8 py-6">
-              ${mainContent}
-            </main>
-            ${mobile ? renderMobileBottomNav() : ''}
-            ${state.toast ? `<div class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-white border border-[#C5A059] text-slate-800 text-xs font-semibold shadow-lg animate-fade-in">${escapeHtml(state.toast)}</div>` : ''}
+          <div class="min-h-screen flex flex-col bg-[#FBF9F5] pb-20 md:pb-8">
+            ${renderNavbar()}
+            <main class="flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-6 py-6">${content}</main>
+            ${renderMobileNav()}
+            ${state.toast ? `<div class="fixed bottom-20 md:bottom-6 right-6 z-50 px-4 py-2 rounded-xl bg-white border border-[#C5A059] text-xs font-bold shadow-lg">${escapeHtml(state.toast)}</div>` : ''}
           </div>
         `;
         bindEvents();
       }
 
       function bindEvents() {
-        document.querySelectorAll('[data-action="enter-account"]').forEach((b) => {
-          b.addEventListener('click', () => enterAccount(b.getAttribute('data-account')));
-        });
-        document.querySelectorAll('[data-action="cancel-account-password"]').forEach((b) => {
-          b.addEventListener('click', () => { state.pendingAccountKey = null; state.loginPasswordInput = ''; state.loginError = ''; render(); });
-        });
+        document.querySelectorAll('[data-action="enter-account"]').forEach((b) =>
+          b.addEventListener('click', () => { state.pendingAccountKey = 'Joey'; state.loginError = ''; render(); })
+        );
+        document.querySelectorAll('[data-action="cancel-pw"]').forEach((b) =>
+          b.addEventListener('click', () => { state.pendingAccountKey = null; render(); })
+        );
         const pwForm = document.getElementById('account-password-form');
         if (pwForm) {
-          const pwInp = document.getElementById('account-password-input');
-          if (pwInp) pwInp.addEventListener('input', (e) => { state.loginPasswordInput = e.target.value; });
-          pwForm.addEventListener('submit', handlePasswordLoginSubmit);
+          const inp = document.getElementById('account-password-input');
+          if (inp) inp.addEventListener('input', (e) => { state.loginPasswordInput = e.target.value; });
+          pwForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (state.loginPasswordInput === ACCOUNTS.Joey.password) {
+              state.user = ACCOUNTS.Joey;
+              sessionStorage.setItem(SESSION_KEY, 'Joey');
+              state.pendingAccountKey = null;
+              render();
+            } else {
+              state.loginError = 'Incorrect password.';
+              state.loginShake = true;
+              render();
+              setTimeout(() => { state.loginShake = false; }, 300);
+            }
+          });
         }
-        document.querySelectorAll('[data-action="logout"]').forEach((b) => b.addEventListener('click', handleLogout));
-        document.querySelectorAll('[data-action="download-backup"]').forEach((b) => b.addEventListener('click', downloadAllPageDataBackup));
-
-        document.querySelectorAll('[data-action="switch-tab"]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const tab = b.getAttribute('data-tab');
-            if (tab === 'assign' && !state.editingCaseId) { startNewAssign(); return; }
-            state.activeTab = tab;
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="toggle-current-filter"]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const f = b.getAttribute('data-filter');
-            state.currentFilter = state.currentFilter === f ? null : f;
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="toggle-current-type-filter"]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const tf = b.getAttribute('data-type-filter');
-            state.currentTypeFilter = state.currentTypeFilter === tf ? null : tf;
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="select-case"]').forEach((el) => {
-          el.addEventListener('click', () => {
-            state.selectedCaseId = el.getAttribute('data-id');
-            state.showDetailsPanel = true;
-            if (isMobileLayout()) state.mobileSheetOpen = true;
-            state.confirmDeleteId = null;
-            state.editingSubmissionDateCaseId = null;
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-action="close-details-panel"], [data-action="close-mobile-sheet-backdrop"]').forEach((el) => {
-          el.addEventListener('click', () => { state.showDetailsPanel = false; state.mobileSheetOpen = false; render(); });
-        });
-
-        document.querySelectorAll('[data-action="edit-case"]').forEach((b) => b.addEventListener('click', () => startEditCase(b.getAttribute('data-id'))));
-        document.querySelectorAll('[data-action="delete-case"]').forEach((b) => b.addEventListener('click', () => { state.confirmDeleteId = b.getAttribute('data-id'); render(); }));
-        document.querySelectorAll('[data-action="confirm-delete-case"]').forEach((b) => b.addEventListener('click', () => deleteCase(b.getAttribute('data-id'))));
-        document.querySelectorAll('[data-action="cancel-delete-case"]').forEach((b) => b.addEventListener('click', () => { state.confirmDeleteId = null; render(); }));
-
-        document.querySelectorAll('[data-action="set-status"]').forEach((b) => {
-          b.addEventListener('click', () => updateCaseStatus(b.getAttribute('data-id'), b.getAttribute('data-status')));
-        });
-        document.querySelectorAll('[data-action="toggle-case-pending"]').forEach((b) => {
-          b.addEventListener('click', () => toggleCasePending(b.getAttribute('data-id')));
-        });
-
-        document.querySelectorAll('[data-action="start-edit-submission-date"]').forEach((el) => {
-          el.addEventListener('click', () => { state.editingSubmissionDateCaseId = el.getAttribute('data-id'); render(); });
-        });
-        document.querySelectorAll('[data-action="cancel-inline-submission-date"]').forEach((b) => {
-          b.addEventListener('click', () => { state.editingSubmissionDateCaseId = null; render(); });
-        });
-        document.querySelectorAll('[data-action="save-inline-submission-date"]').forEach((b) => {
+        document.querySelectorAll('[data-action="logout"]').forEach((b) =>
+          b.addEventListener('click', () => { state.user = null; sessionStorage.removeItem(SESSION_KEY); render(); })
+        );
+        document.querySelectorAll('[data-action="switch-tab"]').forEach((b) =>
+          b.addEventListener('click', () => { state.activeTab = b.getAttribute('data-tab'); state.editingCaseId = null; render(); })
+        );
+        document.querySelectorAll('[data-action="toggle-kpi"]').forEach((b) =>
+          b.addEventListener('click', () => { const k = b.getAttribute('data-kpi'); state.kpiFilter = state.kpiFilter === k ? null : k; render(); })
+        );
+        document.querySelectorAll('[data-action="toggle-report-type"]').forEach((b) =>
+          b.addEventListener('click', () => { const t = b.getAttribute('data-rtype'); state.reportTypeFilter = state.reportTypeFilter === t ? 'ALL' : t; render(); })
+        );
+        document.querySelectorAll('[data-action="select-case"]').forEach((el) =>
+          el.addEventListener('click', () => { state.selectedCaseId = el.getAttribute('data-id'); state.editingSubmissionDate = false; state.editingRemarkId = null; render(); })
+        );
+        document.querySelectorAll('[data-action="select-details-case"]').forEach((el) =>
+          el.addEventListener('click', () => { state.selectedCaseId = el.getAttribute('data-id'); state.editingSubmissionDate = false; state.editingRemarkId = null; render(); })
+        );
+        document.querySelectorAll('[data-action="open-case-from-list"]').forEach((el) =>
+          el.addEventListener('click', () => { state.selectedCaseId = el.getAttribute('data-id'); state.activeTab = 'details'; state.editingSubmissionDate = false; state.editingRemarkId = null; render(); })
+        );
+        document.querySelectorAll('[data-action="set-status"]').forEach((b) =>
           b.addEventListener('click', () => {
             const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
-            const inp = document.getElementById('inline-submission-datetime-input');
-            if (item && inp) {
-              item.submissionDate = inp.value ? inp.value.slice(0, 10) : '';
-              item.updatedAt = formatNowTimestamp();
+            const st = b.getAttribute('data-status');
+            if (item && item.status !== st) {
+              const old = item.status;
+              item.status = st;
+              if (st === 'Submitted' && !item.submissionDate) item.submissionDate = formatTodayDate();
+              item.remarks.unshift({
+                id: 'rem-' + Date.now(),
+                author: 'Joey',
+                text: st === 'Submitted' ? 'Submitted through WhatsApp ()' : `Status updated from ${old} to ${st}.`,
+                timestamp: formatTodayDate()
+              });
               saveCases();
-              showToast(`${item.caseNo} submission date updated`);
+              showToast(`${item.caseNo} → ${st}`);
             }
-            state.editingSubmissionDateCaseId = null;
-            render();
+          })
+        );
+        document.querySelectorAll('[data-action="toggle-case-pending"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            if (item) { item.pending = !item.pending; saveCases(); render(); }
+          })
+        );
+        const reviewCb = document.getElementById('toggle-review-cb');
+        if (reviewCb) {
+          reviewCb.addEventListener('change', (e) => {
+            const item = state.cases.find((c) => c.id === reviewCb.getAttribute('data-id'));
+            if (!item) return;
+            const nextStatus = e.target.checked ? 'Reviewing' : 'Submitted';
+            if (item.status !== nextStatus) {
+              item.status = nextStatus;
+              item.remarks.unshift({
+                id: 'rem-' + Date.now(),
+                author: 'Joey',
+                text: nextStatus === 'Reviewing' ? 'Marked as Reviewing.' : 'Finished reviewing → Submitted.',
+                timestamp: formatTodayDate()
+              });
+              saveCases();
+              showToast(`${item.caseNo} → ${nextStatus}`);
+            }
           });
-        });
+        }
+        document.querySelectorAll('[data-action="edit-case"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            if (item) {
+              state.editingCaseId = item.id;
+              state.form = { ...item, types: [...(item.types || [])], remark: '', error: '' };
+              state.activeTab = 'assign';
+              render();
+            }
+          })
+        );
+        document.querySelectorAll('[data-action="delete-case"]').forEach((b) =>
+          b.addEventListener('click', () => { state.confirmDeleteId = b.getAttribute('data-id'); render(); })
+        );
+        document.querySelectorAll('[data-action="cancel-delete-case"]').forEach((b) =>
+          b.addEventListener('click', () => { state.confirmDeleteId = null; render(); })
+        );
+        document.querySelectorAll('[data-action="confirm-delete-case"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.cases = state.cases.filter((c) => c.id !== b.getAttribute('data-id'));
+            state.confirmDeleteId = null;
+            state.selectedCaseId = state.cases[0] ? state.cases[0].id : null;
+            saveCases();
+            showToast('Case deleted');
+          })
+        );
+        document.querySelectorAll('[data-action="edit-sub-date"]').forEach((el) =>
+          el.addEventListener('click', () => { state.editingSubmissionDate = true; render(); })
+        );
+        document.querySelectorAll('[data-action="save-sub-date"]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
+            const inp = document.getElementById('inline-submission-date');
+            if (item && inp) { item.submissionDate = inp.value; saveCases(); }
+            state.editingSubmissionDate = false;
+            render();
+          })
+        );
 
         const remForm = document.getElementById('add-remark-form');
         if (remForm) {
@@ -2133,202 +1430,174 @@
           remForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const item = state.cases.find((c) => c.id === state.selectedCaseId);
-            if (!item || !state.newRemarkText.trim()) return;
-            item.remarks.unshift({ id: 'rem-' + Date.now(), author: 'Joey', text: state.newRemarkText.trim(), timestamp: formatNowTimestamp() });
-            state.newRemarkText = '';
-            saveCases();
-            render();
+            if (item && state.newRemarkText.trim()) {
+              item.remarks.unshift({ id: 'rem-' + Date.now(), author: 'Joey', text: state.newRemarkText.trim(), timestamp: formatTodayDate() });
+              state.newRemarkText = '';
+              saveCases();
+              render();
+            }
           });
         }
-
-        document.querySelectorAll('[data-action="start-edit-remark"]').forEach((el) => {
+        document.querySelectorAll('[data-action="start-edit-remark"]').forEach((el) =>
           el.addEventListener('click', () => {
             state.editingRemarkId = el.getAttribute('data-remark-id');
             state.editingRemarkText = el.getAttribute('data-remark-text') || '';
+            state.editingRemarkDate = el.getAttribute('data-remark-date') || formatTodayDate();
             render();
-          });
-        });
-        document.querySelectorAll('[data-action="cancel-edit-remark"]').forEach((b) => {
-          b.addEventListener('click', () => { state.editingRemarkId = null; render(); });
-        });
-        document.querySelectorAll('[data-action="save-edit-remark"]').forEach((b) => {
+          })
+        );
+        document.querySelectorAll('[data-action="cancel-edit-remark"]').forEach((b) =>
+          b.addEventListener('click', () => { state.editingRemarkId = null; render(); })
+        );
+        document.querySelectorAll('[data-action="save-edit-remark"]').forEach((b) =>
           b.addEventListener('click', () => {
             const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
             const inp = document.getElementById('inline-edit-remark-input');
+            const dateInp = document.getElementById('inline-edit-remark-date');
             if (item && inp) {
               const rem = (item.remarks || []).find((r) => r.id === b.getAttribute('data-remark-id'));
-              if (rem) rem.text = inp.value.trim();
+              if (rem) { rem.text = inp.value.trim(); if (dateInp && dateInp.value) rem.timestamp = dateInp.value; }
               saveCases();
             }
             state.editingRemarkId = null;
             render();
-          });
-        });
-        document.querySelectorAll('[data-action="delete-remark"]').forEach((b) => {
-          b.addEventListener('click', () => { state.confirmDeleteRemarkId = b.getAttribute('data-remark-id'); render(); });
-        });
-        document.querySelectorAll('[data-action="cancel-delete-remark"]').forEach((b) => {
-          b.addEventListener('click', () => { state.confirmDeleteRemarkId = null; render(); });
-        });
-        document.querySelectorAll('[data-action="confirm-delete-remark"]').forEach((b) => {
+          })
+        );
+        document.querySelectorAll('[data-action="delete-remark"]').forEach((b) =>
+          b.addEventListener('click', () => { state.confirmDeleteRemarkId = b.getAttribute('data-remark-id'); render(); })
+        );
+        document.querySelectorAll('[data-action="cancel-delete-remark"]').forEach((b) =>
+          b.addEventListener('click', () => { state.confirmDeleteRemarkId = null; render(); })
+        );
+        document.querySelectorAll('[data-action="confirm-delete-remark"]').forEach((b) =>
           b.addEventListener('click', () => {
             const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
-            if (item) {
-              item.remarks = (item.remarks || []).filter((r) => r.id !== b.getAttribute('data-remark-id'));
-              saveCases();
-            }
+            if (item) { item.remarks = (item.remarks || []).filter((r) => r.id !== b.getAttribute('data-remark-id')); saveCases(); }
             state.confirmDeleteRemarkId = null;
             render();
-          });
-        });
-
-        const searchInp = document.getElementById('overview-search-input');
-        if (searchInp) {
-          searchInp.addEventListener('input', (e) => {
-            const pos = e.target.selectionStart;
-            state.searchQuery = e.target.value;
-            render();
-            const r = document.getElementById('overview-search-input');
-            if (r) { r.focus(); r.setSelectionRange(pos, pos); }
-          });
-        }
-        document.querySelectorAll('[data-action="filter-district"]').forEach((b) => {
-          b.addEventListener('click', () => { state.districtFilter = b.getAttribute('data-district'); render(); });
-        });
-        document.querySelectorAll('[data-action="filter-status"]').forEach((b) => {
-          b.addEventListener('click', () => { state.statusFilter = b.getAttribute('data-status'); render(); });
-        });
-        document.querySelectorAll('[data-action="reset-filters"]').forEach((b) => {
-          b.addEventListener('click', () => { state.districtFilter = 'ALL'; state.statusFilter = 'ALL'; state.searchQuery = ''; render(); });
-        });
-
-        document.querySelectorAll('[data-action="calendar-prev-month"]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const [y, m] = (state.calendarMonth || '2026-12').split('-').map(Number);
-            const d = new Date(y, m - 2, 1);
-            state.calendarMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-            render();
-          });
-        });
-        document.querySelectorAll('[data-action="calendar-next-month"]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const [y, m] = (state.calendarMonth || '2026-12').split('-').map(Number);
-            const d = new Date(y, m, 1);
-            state.calendarMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-            render();
-          });
-        });
-        document.querySelectorAll('[data-action="select-calendar-date"]').forEach((b) => {
-          b.addEventListener('click', () => { state.selectedCalendarDate = b.getAttribute('data-date'); render(); });
-        });
+          })
+        );
 
         const batchInp = document.getElementById('batch-input');
-        if (batchInp) {
-          batchInp.addEventListener('input', (e) => {
-            const pos = e.target.selectionStart;
-            state.batchInput = e.target.value;
-            render();
-            const r = document.getElementById('batch-input');
-            if (r) { r.focus(); r.setSelectionRange(pos, pos); }
-          });
-        }
-        document.querySelectorAll('[data-action="batch-create-cases"]').forEach((b) => {
+        if (batchInp) batchInp.addEventListener('input', (e) => { state.batchInput = e.target.value; render(); const el = document.getElementById('batch-input'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+        document.querySelectorAll('[data-action="batch-paste"]').forEach((b) =>
+          b.addEventListener('click', async () => {
+            try { state.batchInput = await navigator.clipboard.readText(); render(); } catch (e) { showToast('Paste directly into the box.'); }
+          })
+        );
+        document.querySelectorAll('[data-action="batch-create"]').forEach((b) =>
           b.addEventListener('click', () => {
             const detected = parseBatchText(state.batchInput);
-            if (detected.length === 0) return;
-            const nowStr = formatNowTimestamp();
             detected.forEach((d, idx) => {
               state.cases.unshift({
                 id: 'case-' + Date.now() + '-' + idx,
                 caseNo: d.caseNo,
                 district: d.district,
-                personInCharge: getDefaultPersonForDistrict(d.district),
+                personInCharge: 'Karen',
                 types: ['PT'],
                 caseTypeLabel: '',
-                urgent: false,
-                pending: false,
+                urgent: Boolean(d.urgent),
+                pending: Boolean(d.pending),
                 labResult: false,
                 status: 'Assigned',
-                assignedMonth: d.assignmentDate.slice(0, 7),
                 assignmentDate: d.assignmentDate,
                 submissionDate: '',
-                updatedAt: nowStr,
-                remarks: []
+                updatedAt: d.assignmentDate,
+                remarks: [{ id: 'rem-' + Date.now() + '-' + idx, author: 'Joey', text: 'Received assignment from WhatsApp ()', timestamp: d.assignmentDate }]
               });
             });
             state.batchInput = '';
-            state.activeTab = 'current';
             saveCases();
+            state.activeTab = 'current';
             showToast(`Created ${detected.length} cases`);
-          });
-        });
+          })
+        );
 
         const assignForm = document.getElementById('assign-report-form');
         if (assignForm) {
-          const mapVal = (id, key) => { const el = document.getElementById(id); if (el) el.addEventListener('input', (e) => { state.form[key] = e.target.value; }); };
-          mapVal('form-case-no', 'caseNo');
-          mapVal('form-assignment-date', 'assignmentDate');
-          mapVal('form-submission-date', 'submissionDate');
-          mapVal('form-remark', 'remark');
-
-          const uEl = document.getElementById('form-urgent-checkbox');
-          if (uEl) uEl.addEventListener('change', (e) => { state.form.urgent = e.target.checked; });
-          const pEl = document.getElementById('form-pending-checkbox');
-          if (pEl) pEl.addEventListener('change', (e) => { state.form.pending = e.target.checked; });
-          const lEl = document.getElementById('form-lab-result-checkbox');
-          if (lEl) lEl.addEventListener('change', (e) => { state.form.labResult = e.target.checked; });
-
-          assignForm.addEventListener('submit', handleAssignSubmit);
-        }
-
-        document.querySelectorAll('[data-action="select-form-district"]').forEach((b) => {
-          b.addEventListener('click', () => { state.form.district = b.getAttribute('data-district'); render(); });
-        });
-        document.querySelectorAll('[data-action="select-form-person"]').forEach((b) => {
-          b.addEventListener('click', () => { state.form.personInCharge = b.getAttribute('data-person'); render(); });
-        });
-        document.querySelectorAll('[data-action="select-form-case-type-label"]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const lbl = b.getAttribute('data-label');
-            state.form.caseTypeLabel = state.form.caseTypeLabel === lbl ? '' : lbl;
-            render();
+          const map = { 'form-case-no': 'caseNo', 'form-assign-date': 'assignmentDate', 'form-remark': 'remark' };
+          Object.keys(map).forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', (e) => { state.form[map[id]] = e.target.value; });
           });
-        });
-        document.querySelectorAll('[data-action="toggle-form-type"]').forEach((b) => {
+          const uCb = document.getElementById('form-urgent-cb'); if (uCb) uCb.addEventListener('change', (e) => { state.form.urgent = e.target.checked; });
+          const pCb = document.getElementById('form-pending-cb'); if (pCb) pCb.addEventListener('change', (e) => { state.form.pending = e.target.checked; });
+          const lCb = document.getElementById('form-lab-cb'); if (lCb) lCb.addEventListener('change', (e) => { state.form.labResult = e.target.checked; });
+          assignForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!state.form.caseNo.trim()) { state.form.error = 'Case No. is required.'; render(); return; }
+            if (state.editingCaseId) {
+              const ex = state.cases.find((c) => c.id === state.editingCaseId);
+              if (ex) { Object.assign(ex, { ...state.form, caseNo: state.form.caseNo.trim() }); }
+              state.editingCaseId = null;
+            } else {
+              const nc = {
+                id: 'case-' + Date.now(),
+                caseNo: state.form.caseNo.trim(),
+                district: state.form.district,
+                personInCharge: 'Karen',
+                types: [...state.form.types],
+                caseTypeLabel: state.form.caseTypeLabel || '',
+                urgent: Boolean(state.form.urgent),
+                pending: Boolean(state.form.pending),
+                labResult: Boolean(state.form.labResult),
+                status: 'Assigned',
+                assignmentDate: state.form.assignmentDate || formatTodayDate(),
+                submissionDate: '',
+                updatedAt: formatTodayDate(),
+                remarks: [{ id: 'rem-' + Date.now(), author: 'Joey', text: state.form.remark.trim() || 'Received assignment from WhatsApp ()', timestamp: state.form.assignmentDate || formatTodayDate() }]
+              };
+              state.cases.unshift(nc);
+              state.selectedCaseId = nc.id;
+            }
+            saveCases();
+            state.activeTab = 'current';
+            showToast('Saved case');
+          });
+        }
+        document.querySelectorAll('[data-action="select-form-district"]').forEach((b) =>
+          b.addEventListener('click', () => { state.form.district = b.getAttribute('data-district'); render(); })
+        );
+        document.querySelectorAll('[data-action="select-form-report-type"]').forEach((b) =>
+          b.addEventListener('click', () => { const v = b.getAttribute('data-val'); state.form.caseTypeLabel = state.form.caseTypeLabel === v ? '' : v; render(); })
+        );
+        document.querySelectorAll('[data-action="toggle-form-type"]').forEach((b) =>
           b.addEventListener('click', () => {
             const t = b.getAttribute('data-type');
             const idx = state.form.types.indexOf(t);
-            if (idx >= 0) state.form.types.splice(idx, 1);
-            else state.form.types.push(t);
+            if (idx >= 0 && state.form.types.length > 1) state.form.types.splice(idx, 1);
+            else if (idx === -1) state.form.types.push(t);
             render();
-          });
-        });
-        document.querySelectorAll('[data-action="cancel-edit"]').forEach((b) => {
-          b.addEventListener('click', () => { state.editingCaseId = null; state.activeTab = 'current'; render(); });
-        });
+          })
+        );
+        document.querySelectorAll('[data-action="cancel-edit"]').forEach((b) =>
+          b.addEventListener('click', () => { state.editingCaseId = null; state.activeTab = 'current'; render(); })
+        );
 
-        const sumSel = document.getElementById('summary-month-select');
-        if (sumSel) sumSel.addEventListener('change', (e) => { state.summaryMonth = e.target.value; render(); });
-        document.querySelectorAll('[data-action="filter-joey-finance"]').forEach((b) => {
-          b.addEventListener('click', () => { state.joeyFinanceBucket = b.getAttribute('data-bucket'); render(); });
-        });
-        document.querySelectorAll('[data-action="export-summary-excel"]').forEach((b) => {
-          b.addEventListener('click', exportMonthlySummaryToExcel);
-        });
+        document.querySelectorAll('[data-action="cal-prev"]').forEach((b) =>
+          b.addEventListener('click', () => { state.calendarMonth--; if (state.calendarMonth < 0) { state.calendarMonth = 11; state.calendarYear--; } render(); })
+        );
+        document.querySelectorAll('[data-action="cal-next"]').forEach((b) =>
+          b.addEventListener('click', () => { state.calendarMonth++; if (state.calendarMonth > 11) { state.calendarMonth = 0; state.calendarYear++; } render(); })
+        );
+        document.querySelectorAll('[data-action="cal-select-date"]').forEach((b) =>
+          b.addEventListener('click', () => { state.calendarSelectedDate = b.getAttribute('data-date'); render(); })
+        );
+
+        const dSearch = document.getElementById('details-search-input');
+        if (dSearch) dSearch.addEventListener('input', (e) => { state.searchQuery = e.target.value; render(); const el = document.getElementById('details-search-input'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+        const dDist = document.getElementById('details-district-filter');
+        if (dDist) dDist.addEventListener('change', (e) => { state.districtFilter = e.target.value; render(); });
+        const dStat = document.getElementById('details-status-filter');
+        if (dStat) dStat.addEventListener('change', (e) => { state.statusFilter = e.target.value; render(); });
+
+        const sMonth = document.getElementById('summary-month-select');
+        if (sMonth) sMonth.addEventListener('change', (e) => { state.summaryMonth = e.target.value; render(); });
+        document.querySelectorAll('[data-action="export-excel"]').forEach((b) => b.addEventListener('click', exportMonthlySummaryToExcel));
       }
-
-      window.addEventListener('resize', () => { if (state.previewMode === 'auto') render(); });
-      window.addEventListener('reporthub-firebase-ready', () => {
-        if (window.ReportHubFirebase && typeof window.ReportHubFirebase.init === 'function') {
-          window.ReportHubFirebase.init();
-        }
-      });
 
       loadState();
       render();
-      if (window.ReportHubFirebase && typeof window.ReportHubFirebase.init === 'function') {
-        window.ReportHubFirebase.init();
-      }
     })();
   </script>
 </body>
