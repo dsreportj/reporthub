@@ -869,7 +869,7 @@
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
               ${typeRows
                 .map((t) => {
-                  const cnt = state.cases.filter((c) => c.caseTypeLabel === t.id).length;
+                  const cnt = state.cases.filter((c) => c.status !== 'Submitted' && c.caseTypeLabel === t.id).length;
                   const active = state.reportTypeFilter === t.id;
                   return `
                     <button type="button" data-action="toggle-report-type" data-rtype="${t.id}" class="p-3 rounded-2xl border text-left cursor-pointer flex items-center justify-between ${
@@ -1456,6 +1456,7 @@
             const item = state.cases.find((c) => c.id === b.getAttribute('data-id'));
             const newStatus = b.getAttribute('data-status');
             if (!item || !newStatus) return;
+            const prevStatus = item.status;
             item.status = newStatus;
             item.updatedAt = formatTodayDate();
             if (newStatus === 'Submitted' && !item.submissionDate) {
@@ -1463,6 +1464,15 @@
             }
             if (newStatus !== 'Reviewing') {
               item.starDimmed = false;
+            }
+            if (prevStatus !== newStatus) {
+              if (!Array.isArray(item.remarks)) item.remarks = [];
+              item.remarks.unshift({
+                id: 'r-' + Date.now(),
+                author: 'Joey',
+                text: `Status changed to ${newStatus}`,
+                timestamp: formatTodayDate()
+              });
             }
             saveCases();
             render();
@@ -1474,9 +1484,20 @@
           reviewCb.addEventListener('change', (e) => {
             const item = state.cases.find((c) => c.id === reviewCb.getAttribute('data-id'));
             if (!item) return;
-            item.status = e.target.checked ? 'Reviewing' : 'Submitted';
+            const prevStatus = item.status;
+            const nextStatus = e.target.checked ? 'Reviewing' : 'Submitted';
+            item.status = nextStatus;
             item.starDimmed = false;
             item.updatedAt = formatTodayDate();
+            if (prevStatus !== nextStatus) {
+              if (!Array.isArray(item.remarks)) item.remarks = [];
+              item.remarks.unshift({
+                id: 'r-' + Date.now(),
+                author: 'Joey',
+                text: `Status changed to ${nextStatus}`,
+                timestamp: formatTodayDate()
+              });
+            }
             saveCases();
             render();
             showToast(`Status updated to ${item.status}`);
