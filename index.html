@@ -1234,6 +1234,7 @@
       function renderSummaryView() {
         const months = getAllMonths();
         const scoped = getSummaryScopedCases();
+        const submittedList = scoped.filter((c) => c.status === 'Submitted');
         const totalAssignments = scoped.length;
         const totalSubmissions = scoped.filter((c) => c.status === 'Submitted' || Boolean(getCaseSubmissionDate(c))).length;
         const totalFee = scoped.reduce((sum, c) => sum + calculateCaseFee(c), 0);
@@ -1292,16 +1293,18 @@
                       <th class="py-3.5 px-3">Assignment</th>
                       <th class="py-3.5 px-3">Submission</th>
                       <th class="py-3.5 px-3">Days</th>
-                      <th class="py-3.5 px-3">Status</th>
                       <th class="py-3.5 px-4 text-right">Charge</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-[#F3EDE2]">
-                    ${scoped
-                      .map((c) => {
-                        const sub = getCaseSubmissionDate(c);
-                        const days = calcDaysBetween(c.assignmentDate, sub);
-                        return `
+                    ${
+                      submittedList.length === 0
+                        ? `<tr><td colspan="7" class="py-10 text-center text-slate-400">No submitted cases for this period.</td></tr>`
+                        : submittedList
+                            .map((c) => {
+                              const sub = getCaseSubmissionDate(c);
+                              const days = calcDaysBetween(c.assignmentDate, sub);
+                              return `
                         <tr data-action="open-case-from-list" data-id="${c.id}" class="hover:bg-[#FBF9F5] cursor-pointer">
                           <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.caseNo)}</td>
                           <td class="py-3 px-3">${escapeHtml(c.district)}</td>
@@ -1309,12 +1312,12 @@
                           <td class="py-3 px-3 text-slate-600">${formatDisplayDate(c.assignmentDate)}</td>
                           <td class="py-3 px-3 text-slate-600">${formatDisplayDate(sub)}</td>
                           <td class="py-3 px-3 font-bold text-[#8B6B2E]">${days !== null ? `${days}d` : '—'}</td>
-                          <td class="py-3 px-3">${renderStatusBadge(c.status)}</td>
                           <td class="py-3 px-4 text-right font-bold">$${calculateCaseFee(c)}</td>
                         </tr>
                       `;
-                      })
-                      .join('')}
+                            })
+                            .join('')
+                    }
                   </tbody>
                 </table>
               </div>
