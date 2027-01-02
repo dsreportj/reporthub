@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Report Hub" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="apple-touch-icon" sizes="180x180" href="https://github.com/dsreportj/reporthub/blob/023cb816e3d67e2aae0ce9fd3936a5c1d67fd45b/Report.jpeg" />
-  <link rel="icon" type="image/jpeg" href="https://github.com/dsreportj/reporthub/blob/023cb816e3d67e2aae0ce9fd3936a5c1d67fd45b/Report.jpeg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/dsreportj/reporthub/4c4a4acb52cf781ba087a0d61a6d0727738e201c/Report.jpeg" />
+  <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/dsreportj/reporthub/4c4a4acb52cf781ba087a0d61a6d0727738e201c/Report.jpeg" />
   <title>Report Hub — Joey Workspace</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -1012,9 +1012,13 @@
         searchQuery: '',
         summaryMonth: 'ALL',
         financeBucket: 'ALL',
-        calendarYear: 2026,
-        calendarMonth: 11, // 0-indexed: 11 = December
-        calendarSelectedDate: '2026-12-26',
+        calendarYear: new Date().getFullYear(),
+        calendarMonth: new Date().getMonth(), // 0-indexed
+        calendarSelectedDate: (() => {
+          const d = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        })(),
         editingCaseId: null,
         confirmDeleteId: null,
         editingSubmissionDate: false,
@@ -1458,7 +1462,7 @@
             <div class="w-full max-w-md bg-white border border-[#E5DEC9] rounded-3xl p-8 shadow-sm animate-fade-in">
               <div class="flex flex-col items-center text-center">
                 <div class="w-14 h-14 rounded-2xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center shadow-xs p-2">
-                  <img src="https://github.com/dsreportj/reporthub/blob/023cb816e3d67e2aae0ce9fd3936a5c1d67fd45b/Report.jpeg" alt="Report Hub" class="w-full h-full object-contain" />
+                  <img src="https://raw.githubusercontent.com/dsreportj/reporthub/4c4a4acb52cf781ba087a0d61a6d0727738e201c/Report.jpeg" alt="Report Hub" class="w-full h-full object-contain" />
                 </div>
                 <h1 class="font-serif-editorial text-3xl font-bold text-slate-800 mt-4">Report Hub</h1>
               </div>
@@ -1533,7 +1537,7 @@
             <div class="max-w-[1400px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-[#F9F3E6] border border-[#C5A059] flex items-center justify-center p-1.5">
-                  <img src="https://github.com/dsreportj/reporthub/blob/023cb816e3d67e2aae0ce9fd3936a5c1d67fd45b/Report.jpeg" alt="Report Hub" class="w-full h-full object-contain" />
+                  <img src="https://raw.githubusercontent.com/dsreportj/reporthub/4c4a4acb52cf781ba087a0d61a6d0727738e201c/Report.jpeg" alt="Report Hub" class="w-full h-full object-contain" />
                 </div>
                 <span class="font-serif-editorial text-lg font-bold text-slate-800">Report Hub</span>
               </div>
